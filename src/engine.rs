@@ -28,6 +28,25 @@ const PRINT_NODES: [(f64, [f64; 3]); 14] = [
 /// Les lectures de règles de la CP1300 de l'auteur (G, D, H, B) : le banc s'en sert pour simuler cette imprimante.
 pub const MEASURED_READINGS: [f64; 4] = [-0.5, 0.5, -0.75, 1.1];
 
+/// Le noir du papier, en L* par rapport au blanc du papier : le plus sombre que mesure un profil ICC de la CP1200 sur papier
+/// Postcard. Le profil lui-même n'est pas dans ce dépôt, seul ce chiffre : les tables de teintes, elles, passent par le circuit
+/// de l'imprimante, qui n'est pas celui-ci.
+const PAPER_BLACK_L: f64 = 14.5;
+
+/// L'aperçu sur l'écran : du papier, pas une dalle. Son blanc reste le blanc de l'écran, son noir remonte à celui du papier,
+/// et le reste suit en lumière linéaire. Ne touche jamais ce qui part à l'imprimante.
+pub fn paper_lut() -> [u8; 256] {
+    let to_linear = |v: f64| if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) };
+    let to_srgb = |v: f64| if v <= 0.0031308 { v * 12.92 } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 };
+    let black = ((PAPER_BLACK_L + 16.0) / 116.0).powi(3);
+    let mut lut = [0u8; 256];
+    for (value, slot) in lut.iter_mut().enumerate() {
+        let linear = to_linear(value as f64 / 255.0);
+        *slot = (to_srgb(black + (1.0 - black) * linear) * 255.0).round() as u8;
+    }
+    lut
+}
+
 /// Les paliers de la mire, de 0 (blanc) à 100 (noir), de 5 en 5.
 pub const PATCHES: usize = 21;
 
@@ -684,4 +703,17 @@ pub fn check_spool(data: &[u8], page: &Page) -> Result<(), String> {
         _ => return Err("Spool invalide : en-tête inconnu".into()),
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::paper_lut;
+
+    #[test]
+    fn le_papier_releve_le_noir_et_garde_son_blanc() {
+        let lut = paper_lut();
+        assert_eq!(lut[255], 255);
+        assert!((34..=38).contains(&lut[0]), "noir du papier : {}", lut[0]);
+        assert!(lut.windows(2).all(|pair| pair[0] <= pair[1]));
+    }
 }

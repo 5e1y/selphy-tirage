@@ -310,6 +310,7 @@ fn paper_rect(settings: &Settings, page: &Page, rotated: bool) -> (f64, f64, f64
 /// l'écart de l'imprimante. Ce qui dépasse du papier s'efface, le papier étant là où la mire l'a mesuré.
 fn render(composed: &Composed, settings: &Settings, printer: &Preset, mode: Mode, page: &Page) -> Rgb {
     let lut = printer.model().printer;
+    let paper = engine::paper_lut();
     let mut out = composed.display.clone();
     let (w, h) = (out.width, out.height);
     let (left, top, right, bottom) = paper_rect(settings, page, composed.rotated);
@@ -328,7 +329,11 @@ fn render(composed: &Composed, settings: &Settings, printer: &Preset, mode: Mode
                 pixel[1] = lut[1][pixel[1] as usize];
                 pixel[2] = lut[2][pixel[2] as usize];
             }
-            if !(inside_x(x) && inside_y(y)) {
+            if inside_x(x) && inside_y(y) {
+                for value in pixel.iter_mut() {
+                    *value = paper[*value as usize];
+                }
+            } else {
                 if on_line(x, y) {
                     pixel.fill(PAPER_LINE);
                     continue;
