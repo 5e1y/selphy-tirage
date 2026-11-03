@@ -1,5 +1,5 @@
 //! Les mises à jour : l'app regarde la dernière version publiée sur GitHub, et ne s'installe qu'au clic.
-//! `curl`, `shasum`, `ditto` et `codesign` sont ceux de macOS : aucune dépendance de plus, et le seul échange est cette requête à GitHub.
+//! `curl`, `ditto` et `codesign` sont ceux de macOS : aucune dépendance de plus, et le seul échange est cette requête à GitHub.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -82,8 +82,7 @@ fn install(release: &Release) -> Result<PathBuf, String> {
         let archive = work.join("archive.zip");
         std::fs::write(&archive, fetch(&release.archive)?).map_err(|e| e.to_string())?;
         let digest = String::from_utf8_lossy(&fetch(&release.digest)?).split_whitespace().next().unwrap_or("").to_lowercase();
-        let actual = run("/usr/bin/shasum", &["-a".as_ref(), "256".as_ref(), archive.as_os_str()])?;
-        if digest.is_empty() || !actual.starts_with(&digest) {
+        if digest.is_empty() || drivers::sha256(&archive)? != digest {
             return Err("L'archive téléchargée ne correspond pas à son empreinte : rien n'a été changé.".into());
         }
         let unpacked = work.join("new");

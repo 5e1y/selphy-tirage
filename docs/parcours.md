@@ -25,6 +25,10 @@ Ce document fixe la composition. Les mots exacts et les détails restent à soig
 
 CP800 à CP1500 : le modèle branché est reconnu par son identifiant USB et retenu dans les réglages. Il décide du PPD, généré à la première rencontre, et de la famille de backend (`canonselphy` pour CP800, CP810, CP900, `canonselphyneo` pour les autres). La feuille vient toujours du PPD : 1232 × 1808 pour la première famille, 1248 × 1872 pour la seconde. Seule la seconde sait donner l'état et la cartouche.
 
+## Les pilotes
+
+Un utilisateur n'a rien à compiler : l'app télécharge les pilotes déjà compilés (2 Mo, empreinte vérifiée), publiés à part sous `drivers-5.3.5` avec leurs sources. Le compilateur n'a jamais à être sur son Mac. Une installation d'avant, compilée sur place, continue de marcher telle quelle.
+
 ## L'aperçu est du papier
 
 Le noir d'un tirage n'est pas celui d'un écran. Sur la feuille, l'aperçu garde son blanc et remonte son noir à celui du papier (L* 14,5 par rapport au blanc, mesuré sur une CP1200), avec ou sans calibrage et dans l'assistant : c'est ce qui rend comparables l'écran et la mire. Cela ne change que l'aperçu, jamais le tirage.

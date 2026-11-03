@@ -612,19 +612,6 @@ fn print_words(state: &str) -> (String, f32) {
     }
 }
 
-/// L'étape de l'installation, sans les noms de fabrication.
-fn install_words(label: &str) -> &str {
-    match label {
-        "Téléchargement des sources" => "téléchargement des logiciels",
-        "Compilation de libusb" => "préparation de la liaison USB",
-        "Configuration de Gutenprint" => "préparation de Gutenprint",
-        "Compilation de Gutenprint et de selphy_print" => "construction des pilotes, c'est le plus long",
-        "Installation dans le dossier de l'app" => "rangement dans le dossier de l'app",
-        "Génération des PPD" => "réglage pour les imprimantes",
-        other => other,
-    }
-}
-
 fn watch_printer(window: slint::Weak<MainWindow>, busy: std::sync::Arc<std::sync::atomic::AtomicBool>, refresh: std::sync::Arc<std::sync::atomic::AtomicBool>) {
     use std::sync::atomic::Ordering;
     std::thread::spawn(move || {
@@ -765,9 +752,6 @@ fn main() {
     app.borrow().set_readings_text();
     app.borrow_mut().drivers_ready();
     app.borrow_mut().refresh();
-    if !drivers::apple_tools_present() && !drivers::installed() {
-        ui.set_needs_apple_tools(true);
-    }
     watch_printer(window.as_weak(), busy_print.clone(), refresh_status);
     if !hidden || update::feed_forced() {
         update::watch(&window, busy_print);
@@ -1118,14 +1102,6 @@ fn wire(window: &MainWindow, app: &Rc<RefCell<App>>) {
         }
     });
     let a = app.clone();
-    ui.on_install_apple_tools(move || {
-        drivers::install_apple_tools();
-        if let Some(w) = a.borrow().ui() {
-            w.global::<Ui>().set_needs_apple_tools(false);
-        }
-    });
-
-    let a = app.clone();
     ui.on_install(move || {
         let Some(window) = a.borrow().ui() else { return };
         let ui = window.global::<Ui>();
@@ -1143,10 +1119,7 @@ fn wire(window: &MainWindow, app: &Rc<RefCell<App>>) {
                 let _ = slint::invoke_from_event_loop(move || {
                     if let Some(w) = progress.upgrade() {
                         let ui = w.global::<Ui>();
-                        let words = install_words(&label);
-                        let mut letters = words.chars();
-                        let capital = letters.next().map_or_else(String::new, |c| c.to_uppercase().collect());
-                        ui.set_install_step(format!("{capital}{}…", letters.as_str()).into());
+                        ui.set_install_step(format!("{label}…").into());
                         ui.set_install_fraction((k - 1) as f32 / n as f32);
                     }
                 });
@@ -1165,12 +1138,11 @@ fn wire(window: &MainWindow, app: &Rc<RefCell<App>>) {
             let ui = window.global::<Ui>();
             ui.set_installing(false);
             match outcome {
-                drivers::Installed::Done => {
+                Ok(()) => {
                     app.drivers_ready();
                     app.refresh_status.store(true, std::sync::atomic::Ordering::SeqCst);
                 }
-                drivers::Installed::NeedsAppleTools => ui.set_needs_apple_tools(true),
-                drivers::Installed::Failed(why) => ui.set_install_error(why.into()),
+                Err(why) => ui.set_install_error(why.into()),
             }
         });
     });

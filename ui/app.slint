@@ -23,7 +23,6 @@ export global Ui {
     in property <float> install-fraction;
     in property <string> install-step;
     in property <string> install-error;
-    in property <bool> needs-apple-tools;
     in property <bool> printer-seen;
     in property <string> printer-line: "Recherche de l'imprimante…";
     in property <string> printer-warning;
@@ -148,7 +147,6 @@ export global Ui {
 
     callback open();
     callback install();
-    callback install-apple-tools();
     callback skip-printer();
     callback printer-found(string);
     callback install-update();
@@ -1401,20 +1399,17 @@ component Welcome inherits Rectangle {
                         title: Ui.installed ? "Pilotes installés" : "Installe les pilotes";
                         current: !Ui.installed;
                         done: Ui.installed;
-                        if !Ui.installed: Para { text: "Deux logiciels libres, Gutenprint et selphy_print, font le lien entre ton Mac et l'imprimante. Ils se téléchargent et se construisent sur ce Mac, sans mot de passe : quelques minutes, une trentaine de Mo de réseau, 35 Mo sur le disque."; }
+                        if !Ui.installed: Para { text: "Deux logiciels libres, Gutenprint et selphy_print, font le lien entre ton Mac et l'imprimante. L'app les télécharge et les range toute seule : quelques secondes, sans mot de passe, et rien d'autre à installer."; }
                         if Ui.installing: Para { text: Ui.install-step; }
                         if Ui.installing: Progress { fraction: Ui.install-fraction; }
-                        if Ui.needs-apple-tools: Label { text: "Il manque les outils de développement d'Apple. Installe-les, puis relance l'installation."; tone: Tone.caution; wrap: word-wrap; }
                         if Ui.install-error != "": Label { text: Ui.install-error; tone: Tone.warning; wrap: word-wrap; }
                         if !Ui.installed && !Ui.installing: HorizontalLayout {
                             alignment: start;
                             spacing: Space.s;
                             Button {
-                                text: Ui.needs-apple-tools ? "Outils Apple" : "Installer";
+                                text: "Installer";
                                 kind: ButtonKind.accent;
-                                clicked => {
-                                    if (Ui.needs-apple-tools) { Ui.install-apple-tools(); } else { Ui.install(); }
-                                }
+                                clicked => { Ui.install(); }
                             }
                         }
                     }
@@ -1454,6 +1449,10 @@ component Welcome inherits Rectangle {
                     alignment: start;
                     if root.hint != "" && !root.calibrate-turn: Label { text: root.hint; tone: Tone.caution; }
                     if Ui.pending != "": Label { text: Ui.pending; tone: Tone.secondary; overflow: elide; }
+                    if Ui.update-version != "": TextLink {
+                        text: Ui.updating ? "Mise à jour en cours…" : "Mettre à jour vers la " + Ui.update-version;
+                        clicked => { if (!Ui.updating) { Ui.install-update(); } }
+                    }
                 }
             }
         }

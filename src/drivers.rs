@@ -1,8 +1,8 @@
-//! Ce que l'app demande à Gutenprint et selphy_print, qu'elle ne contient pas : installation sans sudo,
+//! Ce que l'app demande à Gutenprint et selphy_print, qu'elle ne contient pas : leur téléchargement, déjà compilés, sans sudo ni outil de développement,
 //! présence de l'imprimante, filtre et backend. `lp` n'est pas utilisé : créer une file CUPS demande des droits.
 
-use std::io::{BufRead, BufReader, Write};
-use std::path::{Path, PathBuf};
+use std::io::{BufRead, BufReader};
+use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
@@ -56,9 +56,10 @@ pub fn set_model(name: &str) -> bool {
 }
 
 pub const PAGE_NAME: &str = "Postcard";
-const INSTALLER: &str = include_str!("../scripts/install-drivers.sh");
+/// Les pilotes de `scripts/build-drivers.sh`, publiés à part des versions de l'app : ils ne changent presque jamais.
+const DRIVERS_URL: &str = "https://github.com/5e1y/selphy-tirage/releases/download/drivers-5.3.5/SelphyDrivers-5.3.5-macos-arm64.zip";
+const DRIVERS_SHA256: &str = "80bb41038115027cdc364dae920523961699803313a28765f0d715a2a5107ef7";
 
-/// Sans espace : le préfixe est compilé en dur dans le filtre, et autotools n'en supporte pas.
 pub fn home() -> PathBuf {
     if let Some(forced) = std::env::var_os("SELPHY_HOME") {
         return PathBuf::from(forced);
@@ -104,77 +105,61 @@ pub fn page() -> Result<Page, String> {
     Page::read(&ppd(), PAGE_NAME)
 }
 
-pub fn apple_tools_present() -> bool {
-    let tools = Path::new("/Library/Developer/CommandLineTools/usr/bin/clang").exists();
-    tools || Command::new("/usr/bin/xcode-select").arg("-p").output().is_ok_and(|o| o.status.success())
+/// L'empreinte d'un fichier, sans dépendre d'un outil du système.
+pub fn sha256(path: &std::path::Path) -> Result<String, String> {
+    use sha2::{Digest, Sha256};
+    let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+    Ok(Sha256::digest(&bytes).iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
-/// Ouvre la boîte de dialogue système qui installe les outils de ligne de commande.
-pub fn install_apple_tools() {
-    let _ = Command::new("/usr/bin/xcode-select").arg("--install").status();
-}
-
-pub enum Installed {
-    Done,
-    NeedsAppleTools,
-    Failed(String),
-}
-
-/// Lance l'installateur, `step` recevant (k, n, libellé) à chaque étape. Le journal reste dans le dossier.
-pub fn install(mut step: impl FnMut(u32, u32, &str)) -> Installed {
+/// Télécharge les pilotes, les vérifie et les range, `step` recevant (k, n, libellé) à chaque étape.
+pub fn install(mut step: impl FnMut(u32, u32, &str)) -> Result<(), String> {
     let root = home();
     if fake_source().is_some() {
-        for (k, label) in [(1, "Téléchargement des sources"), (2, "Compilation de libusb"), (3, "Configuration de Gutenprint"), (4, "Compilation de Gutenprint et de selphy_print"), (5, "Installation dans le dossier de l'app"), (6, "Génération des PPD")] {
-            step(k, 6, label);
+        for (k, label) in [(1, "Téléchargement des pilotes"), (2, "Vérification"), (3, "Installation")] {
+            step(k, 3, label);
             std::thread::sleep(Duration::from_millis(700));
         }
         let made = (|| -> std::io::Result<()> {
             std::fs::create_dir_all(filter().parent().expect("dossier"))?;
             std::fs::create_dir_all(backend().parent().expect("dossier"))?;
-            std::fs::create_dir_all(ppd().parent().expect("dossier"))?;
             std::fs::write(filter(), "")?;
             std::fs::write(backend(), "")?;
             std::fs::write(root.join("installed.ok"), "")
         })();
-        return match made {
-            Ok(()) => Installed::Done,
-            Err(e) => Installed::Failed(e.to_string()),
-        };
+        return made.map_err(|e| e.to_string());
     }
-    if let Err(e) = std::fs::create_dir_all(&root) {
-        return Installed::Failed(e.to_string());
-    }
-    let script = root.join("install-drivers.sh");
-    let log = root.join("install.log");
-    let opened = (|| -> std::io::Result<(std::fs::File, std::process::Child)> {
-        std::fs::write(&script, INSTALLER)?;
-        let file = std::fs::File::create(&log)?;
-        let child = Command::new("/bin/bash").arg(&script).arg(&root).env_clear().env("HOME", std::env::var_os("HOME").unwrap_or_default()).env("LANG", "en_US.UTF-8").stdout(Stdio::piped()).stderr(file.try_clone()?).spawn()?;
-        Ok((file, child))
+    std::fs::create_dir_all(&root).map_err(|e| e.to_string())?;
+    let work = root.join(".pilotes");
+    let _ = std::fs::remove_dir_all(&work);
+    std::fs::create_dir(&work).map_err(|e| e.to_string())?;
+    let outcome = (|| -> Result<(), String> {
+        let archive = work.join("pilotes.zip");
+        step(1, 3, "Téléchargement des pilotes");
+        let url = std::env::var("SELPHY_DRIVERS_URL").unwrap_or_else(|_| DRIVERS_URL.to_string());
+        let got = Command::new("/usr/bin/curl").args(["-fsSL", "--retry", "2", "--max-time", "120", "-o"]).arg(&archive).arg(&url).output().map_err(|e| e.to_string())?;
+        if !got.status.success() {
+            return Err("Téléchargement impossible : vérifie ta connexion à Internet, puis relance l'installation.".into());
+        }
+        step(2, 3, "Vérification");
+        if sha256(&archive)? != DRIVERS_SHA256 {
+            return Err("Le fichier téléchargé ne correspond pas à son empreinte : relance l'installation.".into());
+        }
+        step(3, 3, "Installation");
+        let unpacked = work.join("new");
+        let done = Command::new("/usr/bin/ditto").args(["-x", "-k"]).arg(&archive).arg(&unpacked).output().map_err(|e| e.to_string())?;
+        if !done.status.success() {
+            return Err(format!("Décompression impossible : {}", String::from_utf8_lossy(&done.stderr).trim()));
+        }
+        let _ = std::fs::remove_file(root.join("installed.ok"));
+        for folder in ["gutenprint", "ppd"] {
+            let _ = std::fs::remove_dir_all(root.join(folder));
+            std::fs::rename(unpacked.join(folder), root.join(folder)).map_err(|e| e.to_string())?;
+        }
+        std::fs::write(root.join("installed.ok"), "").map_err(|e| e.to_string())
     })();
-    let (mut file, mut child) = match opened {
-        Ok(pair) => pair,
-        Err(e) => return Installed::Failed(e.to_string()),
-    };
-    for line in BufReader::new(child.stdout.take().expect("sortie")).lines().map_while(Result::ok) {
-        let _ = writeln!(file, "{line}");
-        if let Some(rest) = line.strip_prefix("STEP ") {
-            let mut parts = rest.splitn(3, ' ');
-            if let (Some(k), Some(n), Some(label)) = (parts.next(), parts.next(), parts.next()) {
-                step(k.parse().unwrap_or(0), n.parse().unwrap_or(1), label);
-            }
-        }
-    }
-    match child.wait().map(|s| s.code()) {
-        Ok(Some(0)) if installed() => Installed::Done,
-        Ok(Some(3)) => Installed::NeedsAppleTools,
-        other => {
-            let tail = std::fs::read_to_string(&log).unwrap_or_default();
-            let tail: Vec<&str> = tail.lines().rev().take(4).collect();
-            let tail: Vec<&str> = tail.into_iter().rev().collect();
-            Installed::Failed(format!("Échec ({other:?}). Journal : {}\n{}", log.display(), tail.join("\n")))
-        }
-    }
+    let _ = std::fs::remove_dir_all(&work);
+    outcome
 }
 
 /// Quelle SELPHY est branchée et allumée ? Lire la liste USB ne la réclame pas.
@@ -249,6 +234,8 @@ pub fn render_spool(image: &Rgb, page: &Page) -> Result<Vec<u8>, String> {
         let name = &page.name;
         let options = format!("ColorModel=RGB Resolution=300dpi StpBorderless=True StpiShrinkOutput=Crop PageSize={name} PageRegion={name}");
         let output = Command::new(filter())
+            // Le filtre a été compilé ailleurs : ses données sont à côté de lui.
+            .env("STP_DATA_PATH", home().join("gutenprint/share/gutenprint/5.3/xml"))
             .args(["1", "selphy", "selphy_tirage", "1", &options])
             .arg(&raster)
             .env("PPD", ppd())

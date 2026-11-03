@@ -87,9 +87,8 @@ pub fn run(args: &[String]) -> bool {
         // Lance l'installateur dans SELPHY_HOME, sans passer par la fenêtre.
         Some("--install") => {
             match drivers::install(|k, n, label| eprintln!("{k}/{n} {label}")) {
-                drivers::Installed::Done => eprintln!("installé : {}", drivers::home().display()),
-                drivers::Installed::NeedsAppleTools => eprintln!("outils Apple absents"),
-                drivers::Installed::Failed(why) => eprintln!("{why}"),
+                Ok(()) => eprintln!("installé : {}", drivers::home().display()),
+                Err(why) => eprintln!("{why}"),
             }
             true
         }
