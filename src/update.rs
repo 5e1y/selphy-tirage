@@ -61,6 +61,14 @@ fn run(program: &str, args: &[&std::ffi::OsStr]) -> Result<String, String> {
     if done.status.success() { Ok(String::from_utf8_lossy(&done.stdout).trim().to_string()) } else { Err(format!("{program} a échoué : {}", String::from_utf8_lossy(&done.stderr).trim())) }
 }
 
+/// Le développeur qui a signé une app, s'il y en a un : une signature locale n'en nomme aucun.
+fn team(bundle: &Path) -> Option<String> {
+    let done = Command::new("/usr/bin/codesign").arg("-dv").arg(bundle).output().ok()?;
+    let text = String::from_utf8_lossy(&done.stderr).into_owned();
+    let line = text.lines().find_map(|line| line.strip_prefix("TeamIdentifier="))?;
+    (line != "not set").then(|| line.to_string())
+}
+
 /// L'archive vérifiée, puis l'échange des deux apps, qui se défait si le second geste échoue.
 fn install(release: &Release) -> Result<PathBuf, String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
@@ -87,6 +95,12 @@ fn install(release: &Release) -> Result<PathBuf, String> {
             return Err("L'archive ne contient pas la bonne app : rien n'a été changé.".into());
         }
         run("/usr/bin/codesign", &["--verify".as_ref(), "--deep".as_ref(), "--strict".as_ref(), fresh.as_os_str()])?;
+        // Une app signée par un développeur n'est remplacée que par une app du même développeur.
+        if let Some(mine) = team(&bundle)
+            && team(&fresh).as_deref() != Some(mine.as_str())
+        {
+            return Err("L'archive n'est pas signée par le même développeur : rien n'a été changé.".into());
+        }
         let old = work.join("old.app");
         std::fs::rename(&bundle, &old).map_err(|e| format!("Remplacement impossible : {e}"))?;
         if let Err(e) = std::fs::rename(&fresh, &bundle) {

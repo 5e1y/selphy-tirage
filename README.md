@@ -28,14 +28,14 @@ Format Postcard (100 × 148 mm) uniquement. Un retour sur l'un de ces modèles e
 Il faut un Mac Apple Silicon et macOS 13 ou plus récent.
 
 1. Télécharge `SelphyTirage-…-macos-arm64.zip` dans les [versions](https://github.com/5e1y/selphy-tirage/releases/latest), décompresse-le et glisse l'app dans Applications.
-2. Ouvre-la. L'app n'est pas signée par un développeur Apple : la première fois, macOS la bloque. Va dans Réglages Système, Confidentialité et sécurité, puis « Ouvrir quand même ».
+2. Ouvre-la. L'app est signée et notarisée par Apple : macOS demande seulement de confirmer l'ouverture d'une app téléchargée.
 3. L'écran d'accueil installe les pilotes en un clic, sans mot de passe. Il faut les outils de ligne de commande d'Apple : l'app les propose s'ils manquent.
 
 ![La première ouverture](docs/screens/bienvenue.png)
 
 ## Mises à jour
 
-L'app regarde au lancement, puis toutes les 6 heures, si une version plus récente est publiée ici. Si oui, un lien apparaît dans l'en-tête ; rien ne s'installe sans ton clic. L'archive est vérifiée par son empreinte SHA-256 et sa signature avant de remplacer l'app. Cette requête à GitHub est le seul échange réseau en dehors de l'installation des pilotes, et l'app n'envoie aucune donnée.
+L'app regarde au lancement, puis toutes les 6 heures, si une version plus récente est publiée ici. Si oui, un lien apparaît dans l'en-tête ; rien ne s'installe sans ton clic. L'archive est vérifiée par son empreinte SHA-256 et sa signature, qui doit venir du même développeur, avant de remplacer l'app. Cette requête à GitHub est le seul échange réseau en dehors de l'installation des pilotes, et l'app n'envoie aucune donnée.
 
 ## Tes données
 
@@ -49,7 +49,7 @@ Il faut Rust et les outils de ligne de commande d'Apple.
 ./build-app.sh
 ```
 
-L'app sort à côté du dossier du dépôt. `scripts/release.sh` prépare une version dans `dist/`. `docs/parcours.md` décrit le parcours et ses raisons.
+L'app sort à côté du dossier du dépôt. `scripts/release.sh` prépare une version signée et notarisée dans `dist/` : il lui faut un certificat Developer ID et un profil `notarytool`. `docs/parcours.md` décrit le parcours et ses raisons.
 
 ## Licences
 
