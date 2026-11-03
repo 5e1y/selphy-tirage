@@ -1,0 +1,130 @@
+// The controls: buttons, the toggle and the field; the slider is `slider.slint`, the tabs `tabs.slint`.
+import { DS } from "tokens.slint";
+import { Colour, Space, Stroke, Type, State, Motion, ButtonStyle, ToggleStyle, FieldStyle } from "theme.slint";
+import { Label, TextRole, Tone, Clicks } from "base.slint";
+
+import { Dot } from "marks.slint";
+import { ButtonKind, ButtonSize, Look, KeyInk, ButtonInk, Button } from "button.slint";
+import { SliderFill, Knob, Slider } from "slider.slint";
+export { ButtonKind, ButtonSize, Look, KeyInk, ButtonInk, Button, SliderFill, Knob, Slider }
+import { TextField, RenameField } from "fields.slint";
+export { TextField, RenameField }
+
+// Where a group of keys sits in its row; `fill` spans it, its worded keys sharing the width.
+export enum GroupAlign { start, end, center, fill }
+
+// Keys side by side as one family: `plate` sets them flush on their socket, as `KeycapPlate`, else a
+// spaced row `Space.s` apart, as Swift's `HStack(spacing: DS.Space.sm)` of keys.
+export component ButtonGroup inherits HorizontalLayout {
+    in property <bool> plate;
+    in property <GroupAlign> align: GroupAlign.start;
+    // A plate of mini keys (`KeycapPlate(variant: .mini)`): its radius is the mini cap's.
+    in property <bool> mini;
+    // The socket's corner, the cap's outer one at the plate's variant (`contourWidth` 0).
+    out property <length> radius: root.plate ? Depth.corner * (root.mini ? ButtonStyle.mini-factor : ButtonStyle.small-factor) : 0px;
+    out property <length> gap: root.plate ? 0px : ButtonStyle.group-gap;
+    property <bool> fills: root.align == GroupAlign.fill;
+    alignment: root.align == GroupAlign.end ? end : root.align == GroupAlign.center ? center : root.fills ? stretch : start;
+    socket := Rectangle {
+        horizontal-stretch: root.fills ? 1 : 0;
+        min-width: row.min-width;
+        preferred-width: row.preferred-width;
+        min-height: row.min-height;
+        max-height: row.max-height;
+        background: root.plate ? ButtonStyle.bezel : transparent;
+        border-radius: root.radius;
+        row := HorizontalLayout {
+            spacing: root.gap;
+            alignment: root.fills ? stretch : start;
+            @children
+        }
+    }
+}
+
+// Where a switch's words sit: `after` it as `DSToggle`, `before` it across the row's room, `none` the
+// switch named for accessibility alone.
+export enum LabelSide { none, after, before }
+
+import { TabsStyle } from "theme.slint";
+import { Inward, Outward, Depth } from "depth.slint";
+
+// `DSToggle.Glyph`: a cross for off, a check for on, stroked with round ends, dark on the lit pill.
+component ToggleGlyph inherits Path {
+    in property <bool> checked;
+    in property <bool> lit;
+    width: ToggleStyle.glyph;
+    height: ToggleStyle.glyph;
+    viewbox-width: 10;
+    viewbox-height: 10;
+    commands: root.checked ? "M 0 5.5 L 3.8 9 L 10 1.2" : "M 1 1 L 9 9 M 9 1 L 1 9";
+    stroke: root.lit ? ToggleStyle.glyph-lit : ToggleStyle.glyph-idle;
+    stroke-width: ToggleStyle.glyph-stroke;
+    stroke-line-cap: round;
+    animate stroke { duration: TabsStyle.slide; easing: spring(0.38); }
+}
+
+// A switch: a thumb that slides to the lit side. Its owner holds the state: a click only asks,
+// so an undo or another photo moves the thumb as much as the hand does. Its words flip it too.
+export component Toggle inherits HorizontalLayout {
+    in property <bool> on;
+    in property <string> label;
+    in property <LabelSide> label-side: LabelSide.after;
+    // Words that wrap, the switch kept on their first line.
+    in property <bool> wrap;
+    in property <bool> enabled: true;
+    callback toggled(bool);
+    property <bool> worded: root.label != "" && root.label-side != LabelSide.none;
+    alignment: start;
+    spacing: Space.s;
+    // Alone, the switch keeps its own width, so a row's label pushes it to the end.
+    horizontal-stretch: root.worded ? 1 : 0;
+    if root.worded && root.label-side == LabelSide.before: Label {
+        text: root.label;
+        tone: root.enabled ? Tone.primary : Tone.secondary;
+        wrap: root.wrap ? word-wrap : no-wrap;
+        horizontal-stretch: 1;
+        TouchArea { enabled: root.enabled; clicked => { Clicks.press(); root.toggled(!root.on); } }
+    }
+    VerticalLayout {
+        alignment: root.wrap ? start : center;
+        Rectangle {
+            height: ToggleStyle.height;
+            width: ToggleStyle.width;
+            opacity: root.enabled ? 1 : State.disabled;
+            accessible-role: checkbox;
+            accessible-checked: root.on;
+            accessible-label: root.label;
+            // `DSToggle`'s hollow, its pill sliding on the grab spring as a tab's.
+            Inward {
+                hollow: true;
+                ground: Colour.well;
+                radius: parent.height / 2;
+                Outward {
+                    x: ToggleStyle.inset + (root.on ? ToggleStyle.cell : 0px);
+                    y: ToggleStyle.inset;
+                    width: ToggleStyle.cell;
+                    height: parent.height - 2 * ToggleStyle.inset;
+                    radius: self.height / 2;
+                    fill: ToggleStyle.thumb;
+                    animate x { duration: TabsStyle.slide; easing: spring(0.38); }
+                }
+                ToggleGlyph { x: ToggleStyle.inset + (ToggleStyle.cell - self.width) / 2; lit: !root.on; }
+                ToggleGlyph { x: ToggleStyle.inset + ToggleStyle.cell + (ToggleStyle.cell - self.width) / 2; checked: true; lit: root.on; }
+            }
+            TouchArea {
+                enabled: root.enabled;
+                clicked => {
+                    Clicks.press();
+                    root.toggled(!root.on);
+                }
+            }
+        }
+    }
+    if root.worded && root.label-side == LabelSide.after: Label {
+        text: root.label;
+        tone: root.enabled ? Tone.primary : Tone.secondary;
+        wrap: root.wrap ? word-wrap : no-wrap;
+        horizontal-stretch: root.wrap ? 1 : 0;
+        TouchArea { enabled: root.enabled; clicked => { Clicks.press(); root.toggled(!root.on); } }
+    }
+}

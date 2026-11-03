@@ -1,0 +1,383 @@
+// The semantic tokens: what each value is for, bound to the generated Swift tokens wherever one exists.
+// One edit here restyles every component that reads the group; screens never read `DS` directly.
+import { DS } from "tokens.slint";
+export { DS }
+export { SliderStyle, PlotStyle } from "theme_sliders.slint";
+export { TabsStyle, ToggleStyle, PickerStyle, MedalStyle } from "theme_tabs.slint";
+export { SurfaceStyle, SealStyle, Foil } from "theme_surfaces.slint";
+
+// Surfaces from back to front, then inks, then the meaning colours.
+export global Colour {
+    out property <color> ground: DS.palette-panel;
+    out property <color> canvas: DS.palette-canvas;
+    out property <color> well: DS.palette-tile;
+    out property <color> raised: DS.palette-keycap;
+    out property <color> ink: DS.system-primary;
+    out property <color> ink-secondary: DS.palette-text-secondary;
+    out property <color> ink-tertiary: DS.palette-text-tertiary;
+    out property <color> ink-on-fill: DS.palette-text-on-fill;
+    out property <color> ink-on-light: DS.palette-text-on-light;
+    out property <color> warning: DS.palette-warning;
+    out property <color> warning-surface: DS.palette-warning-surface;
+    out property <color> ink-on-warning: DS.palette-text-on-warning;
+    // `DSWarning`'s band, under the on-warning ink.
+    out property <color> warning-soft: DS.palette-warning-soft;
+    out property <color> accent: DS.palette-accent;
+    out property <color> on: DS.system-primary;
+    out property <color> caution: DS.tint-undoable;
+    out property <color> destructive: DS.tint-destructive;
+    out property <color> confirm: DS.tint-confirm;
+    // `DS.Tint.update`: the export slot's face while an update waits.
+    out property <color> update: DS.tint-update;
+    out property <color> separator: DS.palette-separator;
+    out property <color> guide: DS.palette-guide;
+    out property <color> guide-faint: DS.palette-guide-faint;
+    out property <color> marker: DS.palette-marker;
+    out property <color> handle-idle: DS.palette-handle-idle;
+    out property <color> scrim: DS.palette-scrim;
+    // `DS.Palette.overlay`: a dark badge's fill over the photo, black at 60 %.
+    out property <color> overlay: DS.palette-overlay;
+    out property <color> canvas-cropping: DS.palette-canvas-cropping;
+    // Frames shown together: their numbers in a film's orange edge print, on the sheet's black.
+    out property <color> edge-print: DS.system-orange;
+    out property <color> unaligned-balance: DS.tint-unaligned-balance;
+    out property <color> contrast-edge-idle: DS.palette-contrast-edge-idle;
+    out property <color> sharpen: DS.tint-sharpen;
+    // `NegativeView`'s live stroke: red at 55 %, the one colour the canvas paints with.
+    out property <color> stroke-live: #ff00008c;
+    out property <color> handle-active: DS.palette-handle-active;
+    out property <color> contrast-edge: DS.palette-contrast-edge;
+    out property <color> hover: DS.palette-hover;
+    out property <color> row-selected: DS.palette-track;
+    out property <color> selected: DS.palette-selected;
+    out property <color> track: DS.palette-track;
+    out property <color> track-fill: DS.palette-track-fill;
+    out property <color> skeleton: DS.palette-skeleton;
+    out property <color> white: DS.system-white;
+    out property <color> black: DS.system-black;
+    out property <color> metal-dark: DS.scanner-metal-dark;
+    out property <color> metal-light: DS.scanner-metal-light;
+    // `GainChannel`'s hues and complements: the system's, which no Swift token holds but the blue, the accent's.
+    out property <color> channel-red: #ff453a;
+    out property <color> channel-cyan: #64d2ff;
+    out property <color> channel-blue: DS.palette-accent;
+    out property <color> channel-yellow: #ffd60a;
+    out property <color> channel-green: #30d158;
+    out property <color> channel-magenta: #ff00ff;
+    // `DSMedalPicker`'s three foils as flat colours, index 0 being no medal.
+    out property <[color]> medal: [transparent, #b08d57, #c0c0c0, #e6c200];
+    // Le fond des bulles d'aide, clair et assez opaque pour se lire sur une photo.
+    out property <color> tip: #fffffff5;
+    // Le curseur de défilement, sombre sur un panneau clair.
+    out property <color> knob: DS.palette-marker;
+}
+
+export global Space {
+    out property <length> xxs: DS.space-xxs;
+    out property <length> xs: DS.space-xs;
+    out property <length> s: DS.space-sm;
+    out property <length> m: DS.space-md;
+    out property <length> l: DS.space-lg;
+}
+
+// The four radius tokens `DSShape.rounded` allows, by what they round.
+export global Radius {
+    out property <length> track: DS.radius-track;
+    out property <length> badge: DS.radius-badge;
+    out property <length> card: DS.radius-card;
+    out property <length> control: DS.radius-control;
+}
+
+export global Stroke {
+    out property <length> hairline: DS.stroke-hairline;
+    out property <length> line: DS.stroke-line;
+    out property <length> emphasis: DS.stroke-emphasis;
+    out property <length> trace: DS.stroke-trace;
+}
+
+export global Type {
+    out property <string> family: DS.typo-label-family;
+    out property <int> regular: DS.typo-label-weight;
+    out property <int> medium: 500;
+    out property <int> strong: 600;
+    out property <int> bold: 700;
+    out property <length> label: DS.typo-label-size;
+    out property <length> value: DS.typo-value-size;
+    out property <length> chip: DS.typo-chip-size;
+    out property <length> title: DS.typo-title-size;
+    out property <length> section: DS.typo-section-size;
+    out property <length> heading: DS.typo-heading-size;
+}
+
+// Opacities of a state, never of a colour.
+export global State {
+    out property <float> disabled: DS.state-missing;
+    out property <float> idle: DS.state-idle-label;
+}
+
+export global Motion {
+    out property <duration> quick: DS.motion-curtain-duration;
+    out property <duration> slide: DS.motion-reveal-response * 1s;
+    // `DS.Motion.settle`'s response: a value arriving from elsewhere, a reset or an undo, eases in.
+    out property <duration> settle: DS.motion-settle-response * 1s;
+    // The system tooltip's delay before it shows.
+    out property <duration> tip-delay: 1000ms;
+}
+
+// The overlay scroller AppKit draws for every Swift scroll view: a knob over the edge, no gutter.
+export global ScrollStyle {
+    out property <length> knob: 6px;
+    out property <length> inset: 3px;
+    out property <length> knob-min: 24px;
+    // The knob under the pointer or held, over its track, as AppKit's expanded overlay scroller.
+    out property <length> knob-wide: 10px;
+    out property <color> track: Colour.hover;
+    // The edge strip that lights the knob and takes its press: `NSScroller.scrollerWidth`, 17 pt.
+    out property <length> reach: 17px;
+    // `NSScrollView.verticalPageScroll`: what a page jump keeps of the page it leaves.
+    out property <length> page-keep: 10px;
+    // `NSCell.getPeriodicDelay`: a press held on the track pages again after 0.4 s, then every 75 ms.
+    out property <duration> repeat-delay: 400ms;
+    out property <duration> repeat: 75ms;
+    // Layout rounding leaves a fraction of a pixel of travel: below one, nothing overflows.
+    out property <length> slack: 1px;
+    out property <duration> linger: 800ms;
+    out property <duration> fade: 250ms;
+}
+
+export global ButtonStyle {
+    out property <length> height: DS.control-field-height;
+    out property <length> small-height: DS.control-icon-button-size;
+    out property <length> radius: Radius.badge;
+    out property <length> small-radius: Radius.track;
+    out property <length> padding: Space.m;
+    out property <length> small-padding: Space.s;
+    // A spaced row's keys apart, Swift's `DS.Space.sm` between keys off a plate.
+    out property <length> group-gap: Space.s;
+    out property <length> plate-inset: Stroke.hairline;
+    out property <length> icon: DS.control-icon-size;
+    out property <length> small-icon: DS.control-toggle-glyph;
+    out property <length> tracking: Stroke.hairline;
+    out property <length> lamp: DS.control-lamp-size;
+    // `KeycapPlate`'s socket under keys set flush, `KeycapStyle.socketColor`.
+    out property <color> bezel: DS.palette-socket;
+    // The keycaps (`DSPanelButton`): the standard 40 pt key and the mini 26, a plain grey cap, a toggled
+    // one pale (`pale: true`), each length at `Keycap.Variant`'s factor of the large key's.
+    out property <length> cap-height: DS.control-keycap-height;
+    out property <length> mini-height: DS.control-keycap-mini-height;
+    // `DSPanelButton(height: .plate)`: a panel's or a footer's key on its plate.
+    out property <length> plate-height: DS.control-keycap-plate-height;
+    out property <float> small-factor: 0.525;
+    out property <float> mini-factor: 0.38;
+    out property <color> cap: DS.palette-keycap;
+    // Sur un thème blanc, une touche enfoncée se lit foncée : le gris clair est déjà la touche au repos.
+    out property <color> pale: #3a3a3c;
+    // `KeycapStyle.paddingH` 32 and `iconSize` 28 at each variant: a word's room either side, a glyph's size.
+    out property <length> cap-padding: 32px * ButtonStyle.small-factor;
+    out property <length> mini-padding: 32px * ButtonStyle.mini-factor;
+    out property <length> cap-glyph: 28px * ButtonStyle.small-factor;
+    out property <length> mini-glyph: 28px * ButtonStyle.mini-factor;
+    // The legend: `Keycap.Variant.fontSize`, bold, 0.5 pt apart; a disabled key fades it alone.
+    out property <length> legend: 10.5px;
+    out property <length> mini-legend: 9px;
+    out property <int> legend-weight: 700;
+    out property <length> legend-tracking: 0.5px;
+    out property <float> legend-disabled: 0.3;
+}
+
+export global SectionStyle {
+    out property <length> inset: Space.m;
+    // In a sheet, flush with its title and keys, closer under the title.
+    out property <length> flush: 0px;
+    out property <length> sheet-before: Space.m;
+    out property <length> before: Space.l;
+    out property <length> after: Space.l;
+    out property <length> gap: Space.s;
+    out property <length> help-mark: DS.control-help-mark-size;
+}
+
+export { FieldStyle } from "theme_fields.slint";
+
+export global RowStyle {
+    out property <length> height: DS.control-film-sidebar-row-height;
+    out property <length> padding: Space.s;
+    out property <length> indent: Space.m;
+    out property <length> gap: Space.xs;
+    out property <length> chevron-zone: DS.control-film-sidebar-chevron-zone-width;
+    out property <length> chevron: DS.control-toggle-glyph;
+    out property <length> icon: DS.control-icon-size;
+    // One slot sized to the stock's mini canister, so a glyph and a canister share a starting edge.
+    out property <length> slot: DS.control-film-sidebar-stock-icon-size;
+}
+
+export global TileStyle {
+    out property <length> caption: DS.control-caption-height;
+    out property <length> caption-gap: Space.xxs;
+    out property <length> medal: DS.control-medal-size;
+    // `Space.sm` in from the corners, as `TileLayers` sets the medal and the seal.
+    out property <length> badge-inset: Space.s;
+    // `RollFrameCell`'s dot on a frame kept out of the measure.
+    out property <length> apart: Space.s;
+    // A missing original's disc in the corner, its glyph inside, a seal's height across.
+    out property <length> away: DS.control-seal-height * 1px;
+    out property <length> away-glyph: DS.control-medal-size;
+    // `GalleryEngine`'s tile carried by a reorder, and `InfoSidebar.cardStack`'s two cards behind.
+    out property <float> ghost: 0.85;
+    out property <float> stack-middle: 0.8;
+    out property <float> stack-back: 0.55;
+    out property <length> heading: DS.control-roll-header-height;
+}
+
+export global SheetStyle {
+    out property <length> width: DS.control-dialog-width;
+    out property <length> wide-width: DS.control-dialog-wide-width;
+    out property <length> padding: Space.l;
+    out property <length> gap: Space.m;
+    // Room a sheet leaves above and below it in the window.
+    out property <length> margin: Space.l;
+    // `noticeWidth`: the notices' gauge.
+    out property <length> notice-width: DS.control-notice-width;
+    // A transient notice's stay, long enough to read two lines twice; Swift's waited for its key.
+    out property <duration> linger: 8s;
+    // A job that went well says so this long before its card leaves.
+    out property <duration> brief: 2s;
+    // The card's lift off the window, with no scrim under it.
+    out property <length> shadow: Space.l;
+    // The pairing code's side, wide enough for a phone's camera across a desk.
+    out property <length> code: 240px;
+    // The Settings sheet: its sections' rail beside the page, the page tall enough for the longest.
+    out property <length> settings-width: 640px;
+    out property <length> settings-rail: 160px;
+    out property <length> settings-height: 320px;
+}
+
+export global MenuStyle {
+    out property <length> width: DS.control-export-fields-width;
+    // How long the pointer rests on a line before its submenu opens or the open one closes, as AppKit's.
+    out property <duration> sub-delay: 200ms;
+}
+
+export global TipStyle {
+    // A control's tooltip, the system's in Swift, on the scale's smallest round; a help mark's card
+    // rounds as `DSHelpBubble`.
+    out property <length> radius: Radius.track;
+    out property <length> padding: Space.s;
+    out property <length> padding-y: Space.xs;
+    out property <length> offset: Space.xs;
+    out property <length> max-width: 320px;
+    // A help mark's card: a square demo over its note.
+    out property <length> card-width: 260px;
+    out property <length> card-radius: Radius.control;
+    // A panel's help card stands this far left of the panel.
+    out property <length> card-gap: Space.s;
+}
+
+export global CardStyle {
+    out property <length> inset: DS.control-card-inset;
+    out property <length> radius: Radius.card;
+    out property <length> padding: DS.control-canvas-padding;
+}
+
+// `FrameOverlay`'s brackets, edge bars and the halo under them, clamped by the frame shown.
+export global CropStyle {
+    out property <length> corner: DS.control-crop-corner;
+    out property <length> edge: DS.control-crop-edge;
+    out property <length> stroke: DS.control-crop-stroke;
+    out property <length> halo: DS.control-crop-halo;
+    out property <length> well-radius: Radius.control;
+    // A De-dust reminder's side in the tab.
+    out property <length> dust-original: 56px;
+}
+
+// Compare's split guide: a grab the width of a handle, a line that grows under the hand.
+export global SplitStyle {
+    out property <length> grab: DS.control-grab-size;
+    out property <length> grow: DS.control-guide-grow;
+    out property <length> label-inset: DS.control-split-label-inset;
+}
+
+export global StatusStyle {
+    out property <length> height: DS.control-status-row-height;
+}
+
+// The window's frame: its floor, the bar and the three columns.
+export global ShellStyle {
+    out property <length> min-width: DS.control-min-window-width;
+    out property <length> min-height: DS.control-min-window-height;
+    out property <length> bar-padding: Space.s;
+    out property <length> bar-gap: Space.m;
+    out property <length> compact-gap: Space.s;
+    out property <length> bar-height: DS.control-app-bar-keycap-height + 2 * Space.s;
+    // The export slot a hair narrower than `AppBar`'s (owner's call).
+    out property <length> export-width: DS.control-app-bar-export-width - Space.m;
+    out property <length> filter-width: DS.control-app-bar-filter-width;
+    out property <length> library-width: DS.control-film-sidebar-width;
+    out property <length> panel-width: DS.control-panel-width;
+    out property <length> info-width: DS.control-info-sidebar-width;
+    out property <length> info-description: DS.control-project-description-height;
+}
+
+// `DS.Scanner`: the Lab keypad's keys and bands, the face bar, the scanner's screen.
+export global ScannerStyle {
+    out property <length> face-bar: DS.control-mode-bar-width;
+    out property <length> legend: DS.scanner-key-legend-size;
+    out property <length> key-padding: DS.scanner-key-padding-h;
+    // `LabKeyboard`'s 46 pt key.
+    out property <length> key-height: DS.scanner-key-height;
+    // `LabKeyboard.cap`'s two tones: the keycap's grey, and the canvas's dark.
+    out property <color> cap-light: DS.palette-keycap;
+    out property <color> cap-dark: DS.palette-canvas;
+    out property <color> band-dark: DS.scanner-band-dark;
+    out property <color> band-light: DS.scanner-band-light;
+    out property <color> band-red: DS.scanner-band-red;
+    out property <color> band-cyan: DS.scanner-band-cyan;
+    out property <color> band-green: DS.scanner-band-green;
+    out property <color> band-magenta: DS.scanner-band-magenta;
+    out property <color> band-blue: DS.scanner-band-blue;
+    out property <color> band-yellow: DS.scanner-band-yellow;
+    out property <color> band-cool: DS.scanner-band-cool;
+    out property <color> band-warm: DS.scanner-band-warm;
+    // `LabKeyboard.band`: a fill this light in Rec. 709 luma takes the dark ink.
+    out property <float> light-luma: 0.55;
+    out property <color> glass: DS.palette-lcd-glass;
+    out property <color> lcd-ink: DS.palette-lcd-ink;
+    out property <length> screen-label: DS.scanner-screen-label-size;
+    out property <length> screen-value: DS.scanner-screen-value-size;
+    out property <length> scanline-pitch: DS.scanner-scanline-pitch;
+    // `LabScreen`'s scanlines: black at 35 %.
+    out property <color> scanline: #00000059;
+    // The screen's face, the system's monospaced design.
+    out property <string> mono: "monospace";
+    out property <int> value-weight: 700;
+    // `LabScreen`'s glow: the ink at 80 % within `phosphorGlow` of every stroke it lights.
+    out property <length> phosphor-glow: DS.scanner-phosphor-glow;
+    out property <float> phosphor-glow-ink: 0.8;
+}
+
+// The scanner's screen drawn in Slint, which has no shadow on text or paths: `LabScreen`'s glow
+// laid as a near and a far halo; then the measure's bank of screens, which Swift does not have.
+export global CrtStyle {
+    out property <float> glow-near: 0.3;
+    out property <float> glow-far: 0.1;
+    out property <length> text-glow-near: 1.5px;
+    out property <length> text-glow-far: ScannerStyle.phosphor-glow * 0.8;
+    out property <length> trace-glow-near: 4px;
+    out property <length> trace-glow-far: ScannerStyle.phosphor-glow * 2;
+    // A histogram's area under its lit edge, and the frames before fading from this.
+    out property <float> area: 0.14;
+    out property <float> echo: 0.3;
+    // The roll's ends: their line and what lies past them, dimmed as the levels clip it.
+    out property <float> end: 0.85;
+    out property <float> clipped: 0.5;
+    // The bank: never wider than this, its screens apart, their glass rounded as a track.
+    out property <length> bank: 720px;
+    out property <length> gap: Space.s;
+    out property <length> padding: Space.s;
+    out property <length> radius: Radius.track;
+    // The negative's screen takes this share of the bank's width, 3:2 as a 35 mm frame.
+    out property <float> negative-share: 0.6;
+    out property <float> negative-ratio: 2 / 3;
+    // The roll's screen against the negative's height.
+    out property <float> roll-share: 0.5;
+    out property <duration> fade: Motion.settle;
+}

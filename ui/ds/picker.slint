@@ -1,0 +1,116 @@
+// The picker: a field naming the value chosen, whose menu drops under it.
+import { Colour, Radius, Space, State, ButtonStyle, MenuStyle, CardStyle, PickerStyle, TabsStyle } from "theme.slint";
+import { Label, Icon, Tone, Tips } from "base.slint";
+import { Outside } from "outside.slint";
+import { Look } from "button.slint";
+import { Icons } from "icons.slint";
+import { FormStyle } from "forms.slint";
+import { Flat } from "depth.slint";
+import { MenuLine, FolderChoice, MenuRow, Menu } from "menu.slint";
+
+// A picker's face: `field` set in the panel as a text field is, `pill` a column header's name on the
+// canvas's dark, `chip` the Working Space's words on no ground.
+export enum PickerFace { field, pill, chip }
+
+// A field naming the value chosen, a chevron at its end; its words, lines or folders drop under it as a
+// menu. The field is `DSPicker`'s hollow, its chevron on a mini key that sinks under the hand; a pill
+// or a chip lights the hover ground. Every face dims when it is out of reach.
+export component Picker inherits HorizontalLayout {
+    in property <PickerFace> face: PickerFace.field;
+    in property <string> label;
+    // Words in the secondary ink before the value, a middle dot between, as the chip's space.
+    in property <string> prefix;
+    in property <string> value;
+    in property <[string]> entries;
+    in property <int> current: -1;
+    in property <[MenuLine]> lines;
+    in property <[FolderChoice]> choices;
+    in property <[MenuRow]> rows;
+    callback remove-row(int);
+    in property <bool> enabled: true;
+    // A pill that only names what its column lists takes no click, its note still shown.
+    in property <bool> pressable: true;
+    in property <string> help;
+    in property <Look> look: Look.live;
+    // Where the field starts, which a menu dropped under it aligns on.
+    out property <length> field-x: field.x;
+    out property <length> field-width: field.width;
+    // A popup the owner drops itself on `open`, as the Working Space chip's, held as its menu.
+    in property <bool> own-popup;
+    out property <bool> dropped: menu.is-open || root.own-popup;
+    callback open();
+    callback chosen(int);
+    property <bool> pill: root.face == PickerFace.pill;
+    property <bool> chip: root.face == PickerFace.chip;
+    property <bool> hovered: root.enabled && root.pressable && (area.has-hover || root.look != Look.live);
+    property <bool> well: root.face == PickerFace.field;
+    // The press its field last took, and the one that closed its menu: a release whose press never
+    // came is a click a menu swallowed, which opens this picker, as AppKit's does, unless it closed its own.
+    property <int> down-at: -1;
+    property <int> closed-at: -1;
+    changed dropped => { if (!self.dropped) { root.closed-at = Outside.presses; } }
+    function drop() {
+        if (root.pressable) {
+            root.open();
+            if (root.entries.length > 0 || root.rows.length > 0 || root.lines.length > 0 || root.choices.length > 0) {
+                menu.show();
+            }
+        }
+    }
+    spacing: Space.s;
+    // A pill as tall as the key plate beside it, keys and inset alike.
+    height: root.pill ? ButtonStyle.small-height + 2 * ButtonStyle.plate-inset : root.chip ? CardStyle.padding : ButtonStyle.cap-height;
+    if root.label != "": Label { text: root.label; }
+    field := Rectangle {
+        horizontal-stretch: 1;
+        border-radius: Radius.badge;
+        background: root.well || (root.chip && !root.hovered) ? Colour.hover.transparentize(1) : root.hovered ? Colour.hover : Colour.canvas;
+        opacity: root.enabled ? 1 : State.disabled;
+        accessible-role: button;
+        accessible-label: root.prefix != "" ? root.prefix + " · " + root.value : root.value;
+        accessible-enabled: root.enabled;
+        // As wide as its words on a chip, eliding the value once its room is short.
+        preferred-width: row.preferred-width;
+        if root.well: Flat { hovered: root.hovered; lit: root.dropped; }
+        row := HorizontalLayout {
+            padding-left: root.well ? PickerStyle.padding : Space.s;
+            padding-right: root.well ? PickerStyle.padding : Space.s;
+            spacing: root.chip ? Space.xs : Space.s;
+            if root.prefix != "": Label { text: root.prefix; tone: Tone.secondary; }
+            if root.prefix != "": Label { text: "·"; tone: Tone.secondary; }
+            Label { text: root.value; horizontal-stretch: 1; overflow: elide; }
+            if root.chip: VerticalLayout {
+                alignment: center;
+                Icon { source: Icons.chevron-down; width: FormStyle.chip-icon; height: self.width; }
+            }
+            if root.well: VerticalLayout {
+                alignment: center;
+                Icon { source: Icons.chevron-down; tone: Tone.secondary; width: 14px; height: self.width; }
+            }
+        }
+        // Hovered even when it opens nothing, so the path a pill names still shows as its note.
+        area := TouchArea {
+            enabled: root.enabled;
+            clicked => { root.drop(); }
+            pointer-event(event) => {
+                if (event.button != PointerEventButton.left) { return; }
+                if (event.kind == PointerEventKind.down) { root.down-at = Outside.presses; }
+                if (event.kind == PointerEventKind.up && root.down-at != Outside.presses && root.closed-at != Outside.presses) { root.drop(); }
+            }
+            changed has-hover => { Tips.hover(self.has-hover, root.help, root.absolute-position.x, root.absolute-position.y + root.height); }
+        }
+    }
+    menu := Menu {
+        x: root.field-x;
+        y: root.height;
+        // A folder's list as wide as its pill; words at least the menu's own width.
+        span: root.choices.length > 0 || root.rows.length > 0 ? root.field-width : root.lines.length > 0 ? MenuStyle.width : max(MenuStyle.width, root.field-width);
+        entries: root.entries;
+        current: root.current;
+        rows: root.rows;
+        lines: root.lines;
+        choices: root.choices;
+        chosen(i) => { root.chosen(i); self.close(); }
+        remove-row(i) => { root.remove-row(i); }
+    }
+}

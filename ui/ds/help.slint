@@ -1,0 +1,41 @@
+// The Help menu's pieces: the gold seal a heading carries while its note is news, a text area for
+// a written message, the console's monospaced log, and the notices' bullets and step numbers.
+import { DS } from "tokens.slint";
+import { Colour, Space, Radius, Stroke, Type, FieldStyle } from "theme.slint";
+import { Tips, Tones, Tone, Label } from "base.slint";
+import { Dot } from "marks.slint";
+
+// The console's log: monospaced so aligned figures stay in column, selectable, on the panel's ground.
+export component LogText inherits Rectangle {
+    in property <string> text;
+    background: Colour.ground;
+    border-radius: Radius.card;
+    TextInput {
+        x: Space.s;
+        y: Space.s;
+        width: parent.width - 2 * Space.s;
+        text: root.text;
+        read-only: true;
+        single-line: false;
+        wrap: word-wrap;
+        font-family: "Menlo";
+        font-size: Type.chip;
+        color: Colour.ink-secondary;
+    }
+}
+
+// `notice(_:)`'s line: a small dot level with the first line, the text wrapping beside it.
+export component BulletLine inherits HorizontalLayout {
+    in property <string> text;
+    spacing: Space.s;
+    Rectangle {
+        width: Space.xs;
+        Dot {
+            y: Space.xs + Space.xxs;
+            size: Space.xs;
+            ink: Tones.ink(Tone.primary);
+        }
+    }
+    Label { text: root.text; wrap: word-wrap; horizontal-stretch: 1; }
+}
+

@@ -1,0 +1,276 @@
+// The key every screen presses, a `Keycap` of the Swift app: its kinds and sizes, a glyph, a word or
+// both, a keycap's band or a swatch.
+import { Colour, Space, Stroke, State, ButtonStyle, ScannerStyle } from "theme.slint";
+import { Label, Icon, TextRole, Tone, Tones, Tip, Tips, Clicks } from "base.slint";
+
+import { Keycap, KeycapVariant, Depth } from "depth.slint";
+import { Lamp } from "surfaces.slint";
+
+// `ghost` is a glyph alone on no cap, its tone lifting under the hand, as a help mark or a star.
+export enum ButtonKind { plain, accent, caution, destructive, update, confirm, ghost, sheet }
+// `regular` is `DSPanelButton`'s standard 40 pt key, `plate` its 52 pt `.plate` key, `small` the same
+// variant at 24, `mini` the 26 pt mini key of the headers, `key` the scanner's 46 pt key (`LabKeyboard`).
+export enum ButtonSize { regular, plate, small, mini, key }
+// What a check forces a control to look like; `live` follows the pointer.
+export enum Look { live, hover, pressed }
+
+export global KeyInk {
+    // `LabKeyboard.band`: the ink a fill takes, dark on a light colour, light on a dark one.
+    public pure function light(fill: color) -> bool {
+        (0.2126 * fill.red + 0.7152 * fill.green + 0.0722 * fill.blue) / 255 > ScannerStyle.light-luma
+    }
+}
+
+export global ButtonInk {
+    // `DSActionButton(tint:)`: the colour a kind lays on its key; none for the plain grey and the ghost.
+    public pure function tint(kind: ButtonKind) -> color {
+        if (kind == ButtonKind.accent) { return Colour.accent; }
+        if (kind == ButtonKind.caution) { return Colour.caution; }
+        if (kind == ButtonKind.destructive) { return Colour.destructive; }
+        if (kind == ButtonKind.update) { return Colour.update; }
+        if (kind == ButtonKind.confirm) { return Colour.confirm; }
+        if (kind == ButtonKind.sheet) { return Colour.edge-print; }
+        transparent
+    }
+}
+
+// The legend and the glyph, centred, the lamp at the right: on the cap's face, or alone for a ghost.
+component Face inherits Rectangle {
+    in property <string> word;
+    in property <bool> worded;
+    in property <image> icon;
+    in property <bool> has-icon;
+    in property <bool> turned;
+    in property <length> glyph;
+    in property <Tone> ink;
+    in property <color> glyph-ink;
+    in property <length> legend;
+    in property <bool> ghost;
+    in property <length> word-room;
+    in property <bool> lamp-shown;
+    in property <bool> lamp-lit;
+    property <length> lamp-room: root.lamp-shown ? ButtonStyle.lamp + Space.xs : 0px;
+    HorizontalLayout {
+        alignment: center;
+        padding-right: root.lamp-room;
+        // No gap beside an empty word, which would push a lone icon off the key's centre.
+        spacing: root.worded && root.has-icon ? Space.xs : 0;
+        if root.has-icon: VerticalLayout {
+            alignment: center;
+            Icon {
+                source: root.icon;
+                width: root.glyph;
+                height: root.glyph;
+                transform-rotation: root.turned ? 90deg : 0deg;
+                tone: root.ink;
+                ink: root.glyph-ink.alpha > 0 ? root.glyph-ink : Tones.ink(root.ink);
+            }
+        }
+        legend := Label {
+            visible: root.worded;
+            // A fixed key elides a word longer than its room rather than spill past its edge.
+            width: !root.worded ? 0px : root.word-room > 0 ? min(self.preferred-width, root.word-room) : self.preferred-width;
+            overflow: elide;
+            tone: root.ink;
+            text: root.word;
+            font-size: root.legend;
+            font-weight: ButtonStyle.legend-weight;
+            letter-spacing: ButtonStyle.legend-tracking;
+        }
+    }
+    // `keycapOrnament`: the lamp at the legend's top right, a step past its last letter, on the face.
+    if root.lamp-shown: Lamp {
+        x: legend.x + legend.width + Space.s - self.width;
+        y: (parent.height - root.legend) / 2;
+        lit: root.lamp-lit;
+    }
+}
+
+// A keycap: a word, a glyph, or both. The hand sinks it a quarter, a press the whole way, held down
+// `Depth.min-hold` however short the tap; `on` makes it pale as a toggled key, or rings a tinted one.
+export component Button inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> has-icon;
+    in property <ButtonKind> kind: ButtonKind.plain;
+    in property <ButtonSize> size: ButtonSize.regular;
+    in property <bool> on;
+    in property <bool> enabled: true;
+    in property <string> help;
+    // A help mark's note, shown at once as a card where `help` waits the tooltip's delay, and the
+    // help topic whose demo the card plays above it.
+    in property <string> note;
+    in property <string> demo;
+    // `DSPanelButton`'s capitals, posed here; an AppKit key, as the console's, keeps its word as written.
+    in property <bool> capitals: true;
+    // The widest word the key ever shows, so it keeps that width as its word changes.
+    in property <string> widest;
+    in property <length> fixed-width: 0px;
+    in property <bool> lamp-shown;
+    in property <bool> lamp-lit;
+    in property <Look> look: Look.live;
+    // `DSPanelButton.fills`: the key takes its share of the room; else it keeps its own width, though
+    // a row of keys none of which fills still shares its room out, as a filling `KeycapPlate` does.
+    in property <bool> fills;
+    // `DSPanelButton.rotated`: the glyph turned a quarter for a gesture whose twin the icon bank lacks.
+    in property <bool> turned;
+    // A cap of its own colour instead of its kind's: a keycap's band, a tint's swatch, which `on` rings.
+    in property <color> fill: transparent;
+    // As wide as tall, a glyph alone.
+    in property <bool> square;
+    // The glyph's own ink in place of the kind's, as the favourite star's, and a swatch's ring.
+    in property <color> glyph-ink: transparent;
+    // A glyph drawn at this size instead of the key's, as a help mark's or a row's star.
+    in property <length> glyph-size: 0px;
+    // A legend at this size instead of the key's, as a step key's larger sign.
+    in property <length> legend-size: 0px;
+    // Whether ⇧ held the last press, which a stepper reads as three steps.
+    out property <bool> shift;
+    // `KeycapPress`: the cap is down from the press until the release, and `Depth.min-hold` at least.
+    out property <bool> down;
+    callback clicked();
+    property <bool> mini: root.size == ButtonSize.mini;
+    property <bool> keycap: root.size == ButtonSize.key;
+    property <bool> ghost: root.kind == ButtonKind.ghost;
+    property <float> factor: root.mini ? ButtonStyle.mini-factor : ButtonStyle.small-factor;
+    property <color> tint: root.fill.alpha > 0 ? root.fill : ButtonInk.tint(root.kind);
+    property <bool> tinted: root.tint.alpha > 0;
+    property <color> albedo: root.tinted ? root.tint : root.on ? ButtonStyle.pale : ButtonStyle.cap;
+    // Lifted before the hold was over: the timer lifts it.
+    property <bool> waiting;
+    // Lifted while still hovered: going back up to the hover depth is a release, not a press.
+    property <bool> lifted;
+    property <bool> hovered: root.enabled && (touch.has-hover || root.look == Look.hover);
+    property <float> target: !root.enabled ? 0 : root.look == Look.pressed || root.down ? 1 : root.hovered ? Depth.hover-press : 0;
+    property <bool> sinking: root.down || (touch.has-hover && !root.lifted);
+    property <float> depth: root.ghost ? 0 : root.target;
+    animate depth {
+        duration: root.sinking ? Depth.press-time : Depth.release-time;
+        easing: root.sinking ? cubic-bezier(0, 0, 0, 1) : cubic-bezier(0.79, 0.03, 0.43, 1);
+    }
+    property <length> pad: root.keycap ? ScannerStyle.key-padding : root.mini ? ButtonStyle.mini-padding : ButtonStyle.cap-padding;
+    property <length> glyph: root.glyph-size > 0 ? root.glyph-size : root.mini ? ButtonStyle.mini-glyph : root.ghost ? ButtonStyle.icon : ButtonStyle.cap-glyph;
+    property <length> legend: root.legend-size > 0 ? root.legend-size : root.keycap ? ScannerStyle.legend : root.mini ? ButtonStyle.mini-legend : ButtonStyle.legend;
+    property <bool> worded: root.text != "";
+    property <string> word: root.capitals && !root.keycap ? root.text.to-uppercase() : root.text;
+    property <length> lamp-room: root.lamp-shown ? ButtonStyle.lamp + Space.xs : 0px;
+    // A glyph's ink when its key's colour gives none: dark on a light cap, light on a dark one.
+    property <Tone> ink: root.ghost ? (root.hovered || touch.pressed ? Tone.secondary : Tone.tertiary)
+        : KeyInk.light(root.albedo) ? Tone.on-light : Tone.on-fill;
+    height: root.keycap ? ScannerStyle.key-height
+        : root.mini ? ButtonStyle.mini-height
+        : root.size == ButtonSize.small ? ButtonStyle.small-height
+        : root.size == ButtonSize.plate ? ButtonStyle.plate-height
+        : root.ghost ? ButtonStyle.height : ButtonStyle.cap-height;
+    min-width: root.square || root.keycap ? self.height
+        : root.fixed-width > 0 ? root.fixed-width
+        : root.worded ? max(word-measure.preferred-width, measure.preferred-width) + 2 * root.pad + (root.has-icon ? root.glyph + Space.xs : 0px) + root.lamp-room
+        : self.height;
+    preferred-width: self.min-width;
+    horizontal-stretch: root.fills ? 1 : 0;
+    opacity: root.ghost && !root.enabled ? State.disabled : 1;
+    accessible-role: button;
+    accessible-label: root.worded ? root.text : root.help;
+    accessible-enabled: root.enabled;
+    accessible-checked: root.on;
+    accessible-action-default => { root.clicked(); }
+
+    word-measure := Label {
+        visible: false;
+        text: root.word;
+        font-size: root.legend;
+        font-weight: ButtonStyle.legend-weight;
+        letter-spacing: ButtonStyle.legend-tracking;
+    }
+    measure := Label {
+        visible: false;
+        text: root.capitals ? root.widest.to-uppercase() : root.widest;
+        font-size: root.legend;
+        font-weight: ButtonStyle.legend-weight;
+        letter-spacing: ButtonStyle.legend-tracking;
+    }
+    // A ghost's glyph lies on the bare key, where no cap is drawn.
+    Keycap {
+        bare: root.ghost;
+        albedo: root.albedo;
+        variant: root.mini ? KeycapVariant.mini : KeycapVariant.small;
+        depth: root.depth;
+        edge-width: root.tinted && root.on && !root.ghost ? Stroke.emphasis : 0px;
+        edge-color: root.glyph-ink.alpha > 0 ? root.glyph-ink : Colour.ink;
+        Face {
+            opacity: root.enabled || root.ghost ? 1 : ButtonStyle.legend-disabled;
+            word: root.word;
+            worded: root.worded;
+            icon: root.icon;
+            has-icon: root.has-icon;
+            turned: root.turned;
+            glyph: root.glyph;
+            ink: root.ink;
+            glyph-ink: root.glyph-ink;
+            legend: root.legend;
+            word-room: root.fixed-width > 0 ? root.fixed-width - 2 * root.pad - root.lamp-room - (root.has-icon ? root.glyph + Space.xs : 0px) : 0px;
+            lamp-shown: root.lamp-shown;
+            lamp-lit: root.lamp-lit;
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) {
+                root.shift = event.modifiers.shift;
+            }
+            // A ghost is a mark, not a key: it neither sinks nor sounds.
+            if (root.ghost || event.button != PointerEventButton.left) { return; }
+            if (event.kind == PointerEventKind.down) {
+                root.down = true;
+                root.waiting = false;
+                root.lifted = false;
+                hold.running = false;
+                hold.running = true;
+                Clicks.press();
+            } else if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                if (hold.running) { root.waiting = true; } else { root.lift(); }
+            }
+        }
+        changed has-hover => {
+            if (!self.has-hover) { root.lifted = false; }
+            if (root.note != "") {
+                if (self.has-hover) { Tip.demo = root.demo; }
+                Tips.note(self.has-hover, root.note, root.absolute-position.x, root.absolute-position.y + root.height);
+            } else {
+                // Left, it hides the tooltip it showed, whatever its help says since.
+                if (self.has-hover) { root.told = root.help; }
+                Tips.hover(self.has-hover, root.told, root.absolute-position.x, root.absolute-position.y + root.height);
+            }
+        }
+    }
+    // The help shown under the hand, hidden once it no longer says what the key does.
+    property <string> told;
+    changed help => { if (touch.has-hover) { Tips.hover(false, root.told, 0px, 0px); } }
+    // Disabled under the hand, the key hears no release: it rises at once.
+    changed enabled => {
+        if (!root.enabled && root.down) {
+            hold.running = false;
+            root.waiting = false;
+            root.lift();
+        }
+    }
+    function lift() {
+        root.down = false;
+        root.lifted = true;
+        // The rise's click follows the cap, not the finger.
+        Clicks.release();
+    }
+    hold := Timer {
+        interval: Depth.min-hold;
+        running: false;
+        triggered => {
+            self.running = false;
+            if (root.waiting) {
+                root.waiting = false;
+                root.lift();
+            }
+        }
+    }
+}

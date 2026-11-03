@@ -1,0 +1,296 @@
+// The editors' plots: a recessed screen holding a histogram, lines and dots Rust lays out, and the
+// track whose handles a press catches; every gesture is handed to Rust with its place in points.
+import { Colour, Space, Stroke, SliderStyle, PlotStyle, ScannerStyle } from "theme.slint";
+import { Inward } from "depth.slint";
+import { Label, Picture, Ground, Fit, TextRole, Tone } from "base.slint";
+import { Knob, Rail } from "slider.slint";
+
+export enum Ink {
+    guide, guide-faint, marker, separator, active, idle, track, primary, canvas, black, white,
+    red, green, blue, grey-quarter, grey-half, grey-three-quarters,
+    band-red, band-orange, band-yellow, band-green, band-aqua, band-blue, band-purple, band-magenta
+}
+
+// A stroked path in the plot's own points.
+export struct PlotLine { commands: string, ink: Ink, width: length, opacity: float }
+// A disc centred at x, y; `halo` is the diameter of a ring drawn around it, 0 for none.
+export struct PlotDot { x: length, y: length, size: length, fill: Ink, edge: Ink, edge-width: length, halo: length }
+// A track handle: its centre along the track, its tint, whether a hand holds it.
+export struct PlotKnob { x: length, ink: Ink, held: bool, label: string }
+
+export global Inks {
+    public pure function of(ink: Ink) -> color {
+        if (ink == Ink.guide) { return Colour.guide; }
+        if (ink == Ink.guide-faint) { return Colour.guide-faint; }
+        if (ink == Ink.marker) { return Colour.marker; }
+        if (ink == Ink.separator) { return Colour.separator; }
+        if (ink == Ink.active) { return Colour.handle-active; }
+        if (ink == Ink.idle) { return Colour.handle-idle; }
+        if (ink == Ink.track) { return Colour.track; }
+        if (ink == Ink.primary) { return Colour.ink; }
+        if (ink == Ink.canvas) { return Colour.canvas; }
+        if (ink == Ink.black) { return Colour.black; }
+        if (ink == Ink.white) { return Colour.white; }
+        if (ink == Ink.red) { return Colour.channel-red; }
+        if (ink == Ink.green) { return Colour.channel-green; }
+        if (ink == Ink.blue) { return Colour.channel-blue; }
+        if (ink == Ink.grey-quarter) { return PlotStyle.grey-quarter; }
+        if (ink == Ink.grey-half) { return PlotStyle.grey-half; }
+        if (ink == Ink.grey-three-quarters) { return PlotStyle.grey-three-quarters; }
+        if (ink == Ink.band-red) { return PlotStyle.bands[0]; }
+        if (ink == Ink.band-orange) { return PlotStyle.bands[1]; }
+        if (ink == Ink.band-yellow) { return PlotStyle.bands[2]; }
+        if (ink == Ink.band-green) { return PlotStyle.bands[3]; }
+        if (ink == Ink.band-aqua) { return PlotStyle.bands[4]; }
+        if (ink == Ink.band-blue) { return PlotStyle.bands[5]; }
+        if (ink == Ink.band-purple) { return PlotStyle.bands[6]; }
+        if (ink == Ink.band-magenta) { return PlotStyle.bands[7]; }
+        Colour.ink
+    }
+}
+
+// `dsPlotScreen`: the canvas floor, quarter lines engraved, the histogram and what Rust draws, all under
+// the hollow's shade (`Inward`), its lit rim below. `plot` names it in every callback; positions in points.
+export component Plot inherits Rectangle {
+    in property <int> plot;
+    in property <image> histogram;
+    in property <int> histogram-revision;
+    in property <bool> grid: true;
+    in property <bool> screen: true;
+    // Out of its hollow, on the scanner screen's black glass rather than the ground beneath.
+    in property <bool> glass;
+    in property <bool> interactive: true;
+    in property <bool> focusable;
+    in property <[PlotLine]> lines;
+    in property <[PlotDot]> dots;
+    out property <bool> focused: keys.has-focus;
+    out property <length> window-x: self.absolute-position.x;
+    out property <length> window-y: self.absolute-position.y;
+    callback resized(int, length, length);
+    // Where the plot sits in the window, which a pointer check aims at.
+    callback placed(int, length, length);
+    // 0 press, 1 move, 2 release, 3 cancel, 4 hover, 5 leave.
+    callback pointer(int, int, length, length, bool);
+    callback scrolled(int, length, length, length, bool) -> bool;
+    callback key(int, string, bool, bool) -> bool;
+    callback focus-changed(int, bool);
+    background: root.screen ? Colour.canvas : root.glass ? ScannerStyle.glass : transparent;
+    border-radius: root.screen ? PlotStyle.radius : 0px;
+    clip: true;
+    drop-shadow-color: root.screen ? Colour.white.with-alpha(SliderStyle.rim) : transparent;
+    drop-shadow-blur: SliderStyle.rim-blur;
+    drop-shadow-offset-y: SliderStyle.rim-drop;
+    changed width => { root.resized(root.plot, self.width, self.height); }
+    changed height => { root.resized(root.plot, self.width, self.height); }
+    changed window-x => { root.placed(root.plot, self.window-x, self.window-y); }
+    changed window-y => { root.placed(root.plot, self.window-x, self.window-y); }
+    init => { root.resized(root.plot, self.width, self.height); root.placed(root.plot, self.window-x, self.window-y); }
+
+    if root.grid: Rectangle {
+        for k in 3: Rectangle {
+            x: parent.width * (k + 1) / 4;
+            width: Stroke.hairline;
+            background: Colour.white.with-alpha(PlotStyle.grid);
+        }
+        for k in 3: Rectangle {
+            y: parent.height * (k + 1) / 4;
+            height: Stroke.hairline;
+            background: Colour.white.with-alpha(PlotStyle.grid);
+        }
+    }
+    Picture {
+        source: root.histogram;
+        revision: root.histogram-revision;
+        ground: Ground.ground;
+        fit: Fit.fill;
+        background: transparent;
+    }
+    for line in root.lines: Path {
+        width: root.width;
+        height: root.height;
+        // One unit a point: a fitted path shrinks by its stroke's width, off the handles.
+        fit: preserve;
+        commands: line.commands;
+        stroke: Inks.of(line.ink);
+        stroke-width: line.width;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        opacity: line.opacity;
+    }
+    for dot in root.dots: Rectangle {
+        x: dot.x - dot.size / 2;
+        y: dot.y - dot.size / 2;
+        width: dot.size;
+        height: dot.size;
+        border-radius: dot.size / 2;
+        background: Inks.of(dot.fill);
+        border-width: dot.edge-width;
+        border-color: Inks.of(dot.edge);
+        if dot.halo > 0: Rectangle {
+            x: (parent.width - dot.halo) / 2;
+            y: (parent.height - dot.halo) / 2;
+            width: dot.halo;
+            height: dot.halo;
+            border-radius: dot.halo / 2;
+            border-width: Stroke.line;
+            border-color: Colour.handle-active;
+        }
+    }
+    @children
+    if root.screen: Inward {
+        ground: transparent;
+        hollow: true;
+        radius: PlotStyle.radius;
+    }
+    if root.screen: Rectangle {
+        border-radius: PlotStyle.radius;
+        border-width: Stroke.line;
+        border-color: SliderStyle.knob-edge.with-alpha(SliderStyle.well-edge);
+    }
+    keys := FocusScope {
+        enabled: root.focusable;
+        changed has-focus => { root.focus-changed(root.plot, self.has-focus); }
+        key-pressed(event) => {
+            if (root.key(root.plot, event.text, event.modifiers.alt, event.modifiers.shift)) {
+                return EventResult.accept;
+            }
+            EventResult.reject
+        }
+        area := TouchArea {
+            enabled: root.interactive;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                    if (root.focusable) { keys.focus(); }
+                    root.pointer(root.plot, 0, self.mouse-x, self.mouse-y, event.modifiers.alt);
+                } else if (event.kind == PointerEventKind.up && event.button == PointerEventButton.left) {
+                    root.pointer(root.plot, 2, self.mouse-x, self.mouse-y, event.modifiers.alt);
+                } else if (event.kind == PointerEventKind.cancel) {
+                    root.pointer(root.plot, 3, self.mouse-x, self.mouse-y, event.modifiers.alt);
+                } else if (event.kind == PointerEventKind.move) {
+                    root.pointer(root.plot, self.pressed ? 1 : 4, self.mouse-x, self.mouse-y, event.modifiers.alt);
+                }
+            }
+            changed has-hover => {
+                if (!self.has-hover) { root.pointer(root.plot, 5, self.mouse-x, self.mouse-y, false); }
+            }
+            scroll-event(event) => {
+                if (root.scrolled(root.plot, self.mouse-x, event.delta-x, event.delta-y, event.modifiers.alt)) {
+                    return EventResult.accept;
+                }
+                EventResult.reject
+            }
+        }
+    }
+}
+
+// `LevelsView`'s track: the slider's rail, its handles in drawing order, the ends in front; the
+// row is a handle tall, as the handle overhangs the rail.
+export component LevelsTrack inherits Rectangle {
+    in property <int> plot;
+    in property <[PlotKnob]> knobs;
+    out property <length> window-x: self.absolute-position.x;
+    out property <length> window-y: self.absolute-position.y;
+    callback resized(int, length, length);
+    callback placed(int, length, length);
+    callback pointer(int, int, length, length, bool);
+    callback scrolled(int, length, length, length, bool) -> bool;
+    height: SliderStyle.knob-height;
+    changed width => { root.resized(root.plot, self.width, self.height); }
+    changed window-x => { root.placed(root.plot, self.window-x, self.window-y); }
+    changed window-y => { root.placed(root.plot, self.window-x, self.window-y); }
+    init => { root.resized(root.plot, self.width, self.height); root.placed(root.plot, self.window-x, self.window-y); }
+    // Whether the pointer is within a grab of one of the five handles `LevelsView` draws.
+    pure function near(i: int) -> bool {
+        i < root.knobs.length && abs(area.mouse-x + area.x - root.knobs[i].x) <= SliderStyle.grab / 2
+    }
+    property <bool> over: area.has-hover && (root.near(0) || root.near(1) || root.near(2) || root.near(3) || root.near(4));
+    Rail {
+        x: -SliderStyle.knob-width / 2;
+        width: parent.width + SliderStyle.knob-width;
+        y: (parent.height - self.height) / 2;
+        overhang: SliderStyle.knob-width / 2;
+    }
+    // `DSTrackHandle`: the slider's knob, tinted with the value it carries, grown under the hand; Rust
+    // springs every handle but the one held or scrolled, so none slides here on top of it.
+    for knob in root.knobs: Knob {
+        centre: knob.x;
+        fill: Inks.of(knob.ink);
+        grown: knob.held || (area.has-hover && abs(area.mouse-x + area.x - knob.x) <= SliderStyle.grab / 2);
+        accessible-role: slider;
+        accessible-label: knob.label;
+    }
+    area := TouchArea {
+        x: -SliderStyle.knob-width / 2;
+        width: parent.width + SliderStyle.knob-width;
+        mouse-cursor: self.pressed ? MouseCursor.grabbing : root.over ? MouseCursor.grab : MouseCursor.default;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                root.pointer(root.plot, 0, self.mouse-x + self.x, self.mouse-y, event.modifiers.alt);
+            } else if (event.kind == PointerEventKind.up && event.button == PointerEventButton.left) {
+                root.pointer(root.plot, 2, self.mouse-x + self.x, self.mouse-y, event.modifiers.alt);
+            } else if (event.kind == PointerEventKind.cancel) {
+                root.pointer(root.plot, 3, self.mouse-x + self.x, self.mouse-y, event.modifiers.alt);
+            } else if (event.kind == PointerEventKind.move && self.pressed) {
+                root.pointer(root.plot, 1, self.mouse-x + self.x, self.mouse-y, event.modifiers.alt);
+            }
+        }
+        scroll-event(event) => {
+            if (root.scrolled(root.plot, self.mouse-x + self.x, event.delta-x, event.delta-y, event.modifiers.alt)) {
+                return EventResult.accept;
+            }
+            EventResult.reject
+        }
+    }
+}
+
+// `DSHandle`: a curve point's disc, a `handleIdle` hairline at rest, grown with a white line when
+// active; it takes no hit, the plot around it catching the hand in a grab's box.
+export component CurvePoint inherits Rectangle {
+    in property <color> tint: Colour.ink;
+    in property <bool> active;
+    width: SliderStyle.grab;
+    height: SliderStyle.grab;
+    Rectangle {
+        width: PlotStyle.point * (root.active ? PlotStyle.point-grow : 1);
+        height: self.width;
+        border-radius: self.width / 2;
+        background: root.tint;
+        border-width: root.active ? Stroke.line : Stroke.hairline;
+        border-color: root.active ? Colour.handle-active : Colour.handle-idle;
+        drop-shadow-color: Colour.contrast-edge-idle;
+        drop-shadow-blur: PlotStyle.point-blur * (root.active ? 2 : 1);
+        drop-shadow-offset-y: PlotStyle.point-drop;
+    }
+}
+
+// A row of labelled values under a plot, spread across it: each a caption over its figure.
+export struct PlotReadout { name: string, value: string }
+export component PlotReadouts inherits HorizontalLayout {
+    in property <[PlotReadout]> readouts;
+    spacing: Space.xxs;
+    // Equal cells, so the middle figure sits on the plot's centre whatever the words' widths.
+    for r[i] in root.readouts: VerticalLayout {
+        width: (root.width - (root.readouts.length - 1) * Space.xxs) / max(1, root.readouts.length);
+        spacing: Space.xxs;
+        Label { text: r.name; role: TextRole.caption; tone: Tone.secondary; horizontal-alignment: i == 0 ? left : i == root.readouts.length - 1 ? right : center; }
+        Label { text: r.value; role: TextRole.value; horizontal-alignment: i == 0 ? left : i == root.readouts.length - 1 ? right : center; }
+    }
+}
+
+// Two captions at the ends of a plot's axis: above it, or down its side, inside the plot and inset.
+export component AxisCaptions inherits VerticalLayout {
+    in property <string> start;
+    in property <string> end;
+    in property <Tone> tone: Tone.secondary;
+    in property <Orientation> axis: Orientation.horizontal;
+    property <bool> down: root.axis == Orientation.vertical;
+    padding: root.down ? Space.s : 0;
+    HorizontalLayout {
+        vertical-stretch: root.down ? 0 : 1;
+        Label { text: root.start; role: TextRole.caption; tone: root.tone; }
+        Rectangle { horizontal-stretch: 1; }
+        if !root.down: Label { text: root.end; role: TextRole.caption; tone: root.tone; }
+    }
+    if root.down: Rectangle { vertical-stretch: 1; }
+    if root.down: Label { text: root.end; role: TextRole.caption; tone: root.tone; vertical-stretch: 0; }
+}

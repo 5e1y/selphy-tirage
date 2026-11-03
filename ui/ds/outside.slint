@@ -1,0 +1,29 @@
+// What a press beside a field or a menu does: the window's count of each press, and its key monitor.
+
+// Each press in the window, counted by the window's pointer hook before any item reads it: a field it
+// misses ends its editing, a picker whose release comes without it opens.
+export global Outside {
+    in-out property <int> presses;
+    // Où l'appui est tombé, dans la fenêtre : le survol d'un champ ne le dit pas, un calque le lui cache.
+    in-out property <length> press-x;
+    in-out property <length> press-y;
+    // Bumped by a field a press missed, so the window's key monitor takes the keyboard back.
+    in-out property <int> released;
+}
+
+// The window's key monitor: it takes the keyboard back from a field a press beside it ended.
+export component KeyMonitor inherits FocusScope {
+    property <int> released: Outside.released;
+    changed released => { self.focus(); }
+    // Whether the keyboard is the monitor's within the window, a switch of window aside: the menus
+    // read it, as each change rebuilds Windows' menu bar and blanks the whole window meanwhile.
+    out property <bool> held;
+    focus-gained(reason) => { self.held = true; }
+    focus-lost(reason) => { if (reason != FocusReason.window-activation) { self.held = false; } }
+}
+
+// The window's size, which the window keeps: a submenu turns back at its edge.
+export global Bounds {
+    in-out property <length> width;
+    in-out property <length> height;
+}

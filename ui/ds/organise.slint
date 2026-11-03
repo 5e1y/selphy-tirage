@@ -1,0 +1,93 @@
+// The archive's organising controls: the medal picker, an empty grid's state, a context menu with
+// rules and submenus, the date fields, the drop line and ghost of a reorder, the ONI Trash's row.
+import { DS } from "tokens.slint";
+import { Colour, Space, State, TileStyle, ButtonStyle } from "theme.slint";
+import { Label, Picture, TextRole, Tone, Clicks } from "base.slint";
+import { Button } from "controls.slint";
+export { DateFields } from "fields.slint";
+import { Icons } from "icons.slint";
+import { Medal } from "marks.slint";
+import { MedalStyle, TabsStyle } from "theme.slint";
+
+// `DSMedalPicker`: bronze, silver and gold, the current one lit; `current` is -1 for none lit.
+// A press shrinks a medal on the grab spring.
+export component MedalPicker inherits HorizontalLayout {
+    in property <int> current: -1;
+    // The medal the lab shows pressed; -1 follows the hand alone.
+    in property <int> pressed-rank: -1;
+    callback picked(int);
+    spacing: Space.xs;
+    alignment: center;
+    for medal[i] in [1, 2, 3]: Rectangle {
+        width: MedalStyle.size;
+        height: self.width;
+        accessible-role: button;
+        accessible-label: medal == 1 ? @tr("Bronze") : medal == 2 ? @tr("Silver") : @tr("Gold");
+        property <float> scale: touch.pressed || medal == root.pressed-rank ? MedalStyle.press : 1;
+        animate scale { duration: TabsStyle.slide; easing: spring(0.38); }
+        Medal {
+            rank: medal;
+            size: MedalStyle.size * parent.scale;
+            opacity: root.current == medal ? 1 : TabsStyle.idle;
+        }
+        touch := TouchArea {
+            clicked => { root.picked(medal); }
+            changed pressed => { if (self.pressed) { Clicks.press(); } else { Clicks.release(); } }
+        }
+    }
+}
+
+// `DSEmptyState`: a title, a line of detail and an optional key, centred in what it fills.
+export component EmptyState inherits VerticalLayout {
+    in property <string> title;
+    in property <string> detail;
+    in property <string> action;
+    callback acted();
+    alignment: center;
+    spacing: Space.s;
+    padding: Space.l;
+    Label { role: TextRole.title; text: root.title; centred: true; wrap: word-wrap; }
+    if root.detail != "": Label { tone: Tone.secondary; text: root.detail; centred: true; wrap: word-wrap; }
+    if root.action != "": HorizontalLayout {
+        alignment: center;
+        Button { text: root.action; clicked => { root.acted(); } }
+    }
+}
+
+// Where a reorder would land: a line in the selected colour.
+export component DropLine inherits Rectangle {
+    background: Colour.selected;
+}
+
+// `InfoSidebar.cardStack`: a project's first three photos fanned behind one another, the first in front.
+export component CardStack inherits Rectangle {
+    in property <[image]> pictures;
+    height: (self.width - 2 * Space.l) * 2 / 3 + Space.s + Space.l;
+    if root.pictures.length > 2: Picture {
+        x: Space.l - Space.xs;
+        y: Space.s + Space.xs;
+        width: root.width - 2 * Space.l;
+        height: self.width * 2 / 3;
+        rounded: true;
+        source: root.pictures[2];
+        opacity: TileStyle.stack-back;
+    }
+    if root.pictures.length > 1: Picture {
+        x: Space.l + Space.xs;
+        y: Space.s + Space.xs / 2;
+        width: root.width - 2 * Space.l;
+        height: self.width * 2 / 3;
+        rounded: true;
+        source: root.pictures[1];
+        opacity: TileStyle.stack-middle;
+    }
+    Picture {
+        x: Space.l;
+        y: Space.s;
+        width: root.width - 2 * Space.l;
+        height: self.width * 2 / 3;
+        rounded: true;
+        source: root.pictures.length > 0 ? root.pictures[0] : Icons.film-roll;
+        pixelated: false;
+    }
+}

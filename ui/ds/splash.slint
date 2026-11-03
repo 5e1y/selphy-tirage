@@ -1,0 +1,108 @@
+// `Splash`: a picture per version over the window's corners, the logo, the version line and the
+// photo's credit along its foot, held while the gallery loads underneath.
+import { DS } from "tokens.slint";
+
+import { Picture, Ground, Fit } from "base.slint";
+
+export global SplashStyle {
+    out property <length> width: DS.control-splash-width;
+    out property <length> height: DS.control-splash-height;
+    out property <length> radius: DS.radius-control;
+    out property <length> logo-width: DS.control-splash-logo-width;
+    out property <length> logo-height: DS.control-splash-logo-height;
+    out property <length> inset-leading: DS.space-lg + DS.space-xs;
+    out property <length> inset-trailing: DS.space-lg + DS.space-sm;
+    out property <length> inset-bottom: DS.space-lg + DS.space-xs;
+    out property <length> lines: DS.space-sm + DS.space-xs;
+    out property <length> line-indent: DS.space-xs;
+    // `welcomeCaptionScale` and `welcomePhotoAspect`: the welcome's photo carries a smaller caption.
+    out property <float> welcome-scale: DS.control-welcome-caption-scale / 1px;
+    out property <float> welcome-aspect: DS.control-welcome-photo-aspect / 1px;
+}
+
+// `SplashCaption`: the logo over the version line at the foot's leading corner, "Photo" over the
+// credit at its trailing one, every inset and size times `scale`.
+export component SplashCaption inherits Rectangle {
+    in property <string> line;
+    in property <string> credit;
+    in property <float> scale: 1;
+    Image {
+        x: SplashStyle.inset-leading * root.scale;
+        y: root.height - SplashStyle.inset-bottom * root.scale - version.preferred-height - SplashStyle.lines * root.scale - self.height;
+        width: SplashStyle.logo-width * root.scale;
+        height: SplashStyle.logo-height * root.scale;
+        source: @image-url("../icons/oni-logo.svg");
+        colorize: DS.palette-selected;
+    }
+    version := Text {
+        x: (SplashStyle.inset-leading + SplashStyle.line-indent) * root.scale;
+        y: root.height - SplashStyle.inset-bottom * root.scale - self.preferred-height;
+        text: root.line;
+        color: DS.palette-selected;
+        font-family: DS.typo-splash-line-family;
+        font-size: DS.typo-splash-line-size * root.scale;
+        font-weight: DS.typo-splash-line-weight;
+    }
+    if root.credit != "": Text {
+        x: root.width - SplashStyle.inset-trailing * root.scale - self.preferred-width;
+        y: root.height - SplashStyle.inset-bottom * root.scale - credit.preferred-height - DS.space-xxs * root.scale - self.preferred-height;
+        text: @tr("Photo");
+        color: DS.palette-selected;
+        font-family: DS.typo-splash-caption-family;
+        font-size: DS.typo-splash-caption-size * root.scale;
+        font-weight: DS.typo-splash-caption-weight;
+    }
+    credit := Text {
+        x: root.width - SplashStyle.inset-trailing * root.scale - self.preferred-width;
+        y: root.height - SplashStyle.inset-bottom * root.scale - self.preferred-height;
+        text: root.credit;
+        color: DS.palette-selected;
+        font-family: DS.typo-splash-line-family;
+        font-size: DS.typo-splash-line-size * root.scale;
+        font-weight: DS.typo-splash-line-weight;
+    }
+}
+
+// A version's photo cropped to fill, the splash's caption over its foot; on the welcome sheet edge
+// to edge at 3:2 on the wide sheet, its caption at the welcome's scale.
+export component WelcomePhoto inherits Picture {
+    // The version's picture, oldest first.
+    in property <int> picture;
+    in property <string> line;
+    in property <string> credit;
+    in property <float> scale: SplashStyle.welcome-scale;
+    height: DS.control-dialog-wide-width / SplashStyle.welcome-aspect;
+    clip: true;
+    ground: Ground.canvas;
+    fit: Fit.cover;
+    source: root.picture == 0 ? @image-url("../splash/1.0.0.jpg") : root.picture == 1 ? @image-url("../splash/1.3.0.jpg") : @image-url("../splash/1.5.0.jpg");
+    SplashCaption {
+        width: parent.width;
+        height: parent.height;
+        line: root.line;
+        credit: root.credit;
+        scale: root.scale;
+    }
+}
+
+export component SplashWindow inherits Window {
+    // The version's picture, oldest first: the newest unless the version names one.
+    in property <int> picture;
+    in property <string> line;
+    in property <string> credit;
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    width: SplashStyle.width;
+    height: SplashStyle.height;
+    default-font-family: DS.typo-splash-line-family;
+    WelcomePhoto {
+        height: parent.height;
+        rounded: true;
+        radius: SplashStyle.radius;
+        picture: root.picture;
+        line: root.line;
+        credit: root.credit;
+        scale: 1;
+    }
+}

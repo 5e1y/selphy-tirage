@@ -1,0 +1,42 @@
+[package]
+name = "selphy-tirage"
+version = "0.2.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+[workspace]
+members = ["vendor/oni-keycap"]
+
+[dependencies]
+slint = { version = "=1.18.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "accessibility", "renderer-femtovg-wgpu", "unstable-wgpu-30", "unstable-winit-030"] }
+oni-keycap = { path = "vendor/oni-keycap" }
+fast_image_resize = "5"
+ab_glyph = "0.2"
+nusb = "0.1"
+rfd = "0.15"
+png = "0.18"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+core-foundation = "0.10"
+core-graphics = "0.24"
+foreign-types = "0.5"
+objc2 = "0.6"
+
+[build-dependencies]
+slint-build = "=1.18.1"
+
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+split-debuginfo = "off"
+
+[profile.dev.package."*"]
+opt-level = 3
+debug = false
+
+[profile.release]
+debug = false
+
+[profile.release.package.i-slint-compiler]
+opt-level = 3

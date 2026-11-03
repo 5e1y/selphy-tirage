@@ -1,0 +1,1481 @@
+// Selphy Tirage : la bienvenue, l'assistant de calibration, l'impression. Tout est bâti sur le design system d'ONI (ds/, copie de crates/oni-ui/ui/ds).
+import { AppWindow, KeyMonitor, TipLayer, Tips, Colour, Space, Radius, Stroke, SliderStyle, Label, Icon, Icons, TextRole, Tone, Button, ButtonKind, MenuRow, Tabs, Scroller, Divider, Inset, Rail, Knob, ValueHeader, SliderFill, TextField, Picker, Progress, Lamp } from "ds/ds.slint";
+export { KeycapLook, Raster, Outside, MenuRow } from "ds/ds.slint";
+
+export struct PatchCell {
+    swatch: color,
+    label: string,
+    selected: bool,
+    tweaked: bool,
+}
+
+export struct StripItem {
+    thumb: image,
+    name: string,
+    path: string,
+    selected: bool,
+}
+
+export global Ui {
+    in property <bool> home: true;
+    in property <bool> installed;
+    in property <bool> installing;
+    in property <float> install-fraction;
+    in property <string> install-step;
+    in property <string> install-error;
+    in property <bool> needs-apple-tools;
+    in property <bool> printer-seen;
+    in property <string> printer-line: "Recherche de l'imprimante…";
+    in property <string> printer-warning;
+    // La phrase entière, là où l'absence de l'imprimante bloque quelque chose ; l'en-tête garde la courte.
+    in property <string> printer-hint: "Recherche de l'imprimante…";
+    in property <bool> printer-skipped;
+    // Une version plus récente est publiée, et son installation est en cours.
+    in property <string> update-version;
+    in property <bool> updating;
+    in property <bool> onboarded;
+    in property <bool> printing;
+    in property <string> print-step;
+    in property <float> print-fraction: -1;
+    in property <bool> print-done;
+    in property <bool> has-next-photo;
+    in property <string> print-summary;
+    // Une série : toutes les photos de la bande, une feuille chacune, qu'on peut arrêter entre deux.
+    in property <bool> batching;
+    in property <bool> batch-stopping;
+    in property <bool> batch-done;
+    in property <string> batch-label;
+    in property <string> done-line;
+    in property <string> message;
+
+    in property <image> preview;
+    in property <[StripItem]> strip;
+    // L'étape : 0 la calibration, 1 l'impression.
+    in property <int> step;
+    // L'aperçu sans calibrage, pour voir l'image si elle n'avait pas été calibrée : le tirage, lui, suit le menu.
+    in property <bool> view-raw;
+    // Le temps de l'assistant (0 à 3, 4 l'état du calibrage), et la sous-étape des couleurs : luminosité, clairs, moyens, foncés, noir.
+    in property <int> wizard;
+    in property <int> colour-part;
+    // Les sous-étapes touchées, un bit par sous-étape, et les cases à regarder.
+    in property <int> part-mask;
+    in property <string> zone-cases;
+    in property <bool> verified;
+    in property <string> wizard-note;
+    in property <bool> wizard-note-ok;
+    in property <bool> finished;
+    // L'utilisateur a son calibrage actif, ou il est sur le réglage type.
+    in property <bool> calibrated;
+    in property <bool> on-starter;
+    in property <string> recap-title;
+    in property <string> recap-edges;
+    in property <string> recap-colours;
+    in property <string> recap-check;
+    in property <string> recap-next;
+    in property <string> check-line;
+    // La phrase au-dessus de l'aperçu de l'assistant, le mot de la vue calibrée, et la touche d'impression.
+    in property <string> view-line;
+    in property <string> print-label: "Imprimer calibré";
+    in property <bool> sheet-turned;
+    in property <[MenuRow]> presets;
+    in property <int> active;
+    in property <string> preset-name;
+    // Calibrage, cadrage, marges, fond : à toutes les images, ou à la seule sélectionnée.
+    in property <bool> apply-preset: true;
+    in property <bool> apply-fill: true;
+    in property <bool> apply-margins: true;
+    in property <bool> apply-background: true;
+    // Le calibrage est créé : son nom, imprimé sur ses mires, ne change plus.
+    in property <bool> name-fixed: true;
+    in property <bool> preset-locked;
+    in property <bool> preset-own;
+    in property <string> preset-note;
+    in property <string> preset-event;
+
+    in property <bool> fill: true;
+    in property <float> border;
+    // Le bord du papier dans l'aperçu, en fractions de l'image : les bulles des marges y pointent.
+    in property <float> paper-left;
+    in property <float> paper-top;
+    in property <float> paper-right: 1;
+    in property <float> paper-bottom: 1;
+    in property <string> text-bleed: "0,5";
+    in property <float> side-top;
+    in property <float> side-right;
+    in property <float> side-bottom;
+    in property <float> side-left;
+    in property <bool> border-black;
+
+    in property <float> offset-x;
+    in property <float> offset-y;
+    in property <float> offset-x-max: 2.8;
+    in property <float> offset-y-max: 5.2;
+    in property <string> reading-g;
+    in property <string> reading-d;
+    in property <string> reading-h;
+    in property <string> reading-b;
+    in property <string> reading-result;
+    in property <bool> reading-bad;
+    in property <bool> edges-measured;
+
+    in property <float> stops;
+    in property <[PatchCell]> patches;
+    in property <string> patch-title;
+    in property <float> delta-r;
+    in property <float> delta-g;
+    in property <float> delta-b;
+    in property <string> curve-r;
+    in property <string> curve-g;
+    in property <string> curve-b;
+    in property <bool> tweaked;
+
+    in property <string> text-border;
+    in property <string> text-top;
+    in property <string> text-right;
+    in property <string> text-bottom;
+    in property <string> text-left;
+    in property <string> text-x;
+    in property <string> text-y;
+    in property <string> text-stops;
+    in property <string> text-stops-note;
+    in property <string> text-r;
+    in property <string> text-g;
+    in property <string> text-b;
+    in property <bool> drop-hover;
+    in property <string> pending;
+    in property <bool> loading;
+    in property <string> loading-text;
+
+    callback open();
+    callback install();
+    callback install-apple-tools();
+    callback skip-printer();
+    callback printer-found(string);
+    callback install-update();
+    callback print();
+    callback print-all();
+    callback stop-batch();
+    callback print-finished();
+    callback next-photo();
+    callback select(int);
+    callback remove(int);
+    callback set-step(int);
+    callback set-view-raw(bool);
+    callback set-wizard(int);
+    callback set-part(int);
+    callback wizard-next();
+    callback wizard-back();
+    callback select-preset(int);
+    callback new-preset();
+    callback edit-preset();
+    callback delete-preset(int);
+    callback rename-preset(string);
+    callback rename-done();
+    callback dismiss-event();
+    callback dismiss-pending();
+    callback set-fine(bool);
+    callback set-flag(string, bool);
+    callback set-value(string, float);
+    callback set-reading(int, string);
+    callback set-margin(int, string);
+    callback set-apply(int, bool);
+    callback pick-patch(int, bool);
+    callback set-delta(int, float);
+    callback reset-correction();
+    callback dismiss-message();
+}
+
+// Un réglage : la ligne du DS (nom, valeur), son rail et son capuchon. Double clic sur le nom ou sur le curseur : retour au neutre.
+component Tune inherits VerticalLayout {
+    in property <string> label;
+    in property <string> readout;
+    in property <float> value;
+    in property <float> lowest;
+    in property <float> highest;
+    in property <float> step: 0.1;
+    // Où poser le trait de repos, en valeur ; absent si `lowest` le dépasse.
+    in property <float> rest: self.lowest - 1;
+    in property <SliderFill> fill: SliderFill.level;
+    in property <color> low;
+    in property <color> high;
+    in property <bool> enabled: true;
+    callback changed(float);
+    callback reset();
+    property <float> span: root.highest - root.lowest;
+    property <float> at: clamp((root.value - root.lowest) / root.span, 0, 1);
+    spacing: SliderStyle.label-gap;
+    ValueHeader {
+        label: root.label;
+        value: root.readout;
+        enabled: root.enabled;
+        resets: true;
+        help: "";
+        reset => { root.reset(); }
+    }
+    HorizontalLayout {
+        padding-left: SliderStyle.knob-width / 2;
+        padding-right: SliderStyle.knob-width / 2;
+        track := Rectangle {
+            height: SliderStyle.row;
+            Rail {
+                x: -SliderStyle.knob-width / 2;
+                width: parent.width + SliderStyle.knob-width;
+                y: (parent.height - self.height) / 2;
+                overhang: SliderStyle.knob-width / 2;
+                fill: root.fill;
+                at: root.at;
+                low: root.low;
+                high: root.high;
+                rest: root.rest >= root.lowest ? (root.rest - root.lowest) / root.span : -1;
+            }
+            Knob {
+                centre: parent.width * root.at;
+                grown: area.pressed || area.has-hover;
+            }
+            area := TouchArea {
+                enabled: root.enabled;
+                mouse-cursor: self.pressed ? MouseCursor.grabbing : MouseCursor.grab;
+                function pick() {
+                    let raw = root.lowest + clamp(self.mouse-x / max(1px, track.width), 0, 1) * root.span;
+                    root.changed(round(raw / root.step) * root.step);
+                }
+                // Un appui sur le capuchon ne le déplace pas : c'est le geste du double clic, ou le début d'un glissé.
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left && abs(self.mouse-x - track.width * root.at) > SliderStyle.knob-width / 2) { self.pick(); }
+                }
+                moved => { if (self.pressed) { self.pick(); } }
+                double-clicked => { root.reset(); }
+            }
+        }
+    }
+}
+
+// La grille des gris, disposée comme sur la mire imprimée : on clique le palier qu'on regarde sur le tirage.
+component PatchGrid inherits Rectangle {
+    property <length> gap: Space.xs;
+    property <length> cell: (self.width - 6 * self.gap) / 7;
+    property <length> line: self.cell + Space.m + Space.xs;
+    height: 3 * self.line;
+    for patch[i] in Ui.patches: Rectangle {
+        x: mod(i, 7) * (root.cell + root.gap);
+        y: floor(i / 7) * root.line;
+        width: root.cell;
+        height: root.line;
+        Rectangle {
+            y: 0;
+            height: root.cell;
+            background: patch.swatch;
+            border-radius: Radius.badge;
+            border-width: patch.selected ? 2 * Stroke.line : Stroke.line;
+            border-color: patch.selected ? Colour.selected : Colour.track;
+        }
+        if patch.tweaked: Rectangle {
+            x: parent.width - self.width - Space.xxs;
+            y: Space.xxs;
+            width: Space.xs;
+            height: Space.xs;
+            border-radius: self.width / 2;
+            background: Colour.accent;
+        }
+        Label {
+            y: root.cell;
+            width: parent.width;
+            height: parent.height - root.cell;
+            text: patch.label;
+            role: TextRole.caption;
+            tone: patch.selected ? Tone.primary : Tone.tertiary;
+            centred: true;
+        }
+        TouchArea {
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                    Ui.pick-patch(i, event.modifiers.shift);
+                }
+            }
+        }
+    }
+}
+
+// L'écart de chaque canal le long des paliers, 0 au milieu : l'allure de la correction d'un coup d'œil.
+component CurvePlot inherits Rectangle {
+    height: self.width * 0.2;
+    Inset { width: 100%; height: 100%; }
+    Rectangle { y: parent.height / 2; height: Stroke.line; background: Colour.track; }
+    for curve[i] in [{ c: Ui.curve-r, ink: #d92d20 }, { c: Ui.curve-g, ink: #177f43 }, { c: Ui.curve-b, ink: #0071e3 }]: Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 200;
+        viewbox-height: 40;
+        commands: curve.c;
+        stroke: curve.ink;
+        stroke-width: 1.5px;
+        fill: transparent;
+    }
+}
+
+// Une phrase qui explique : le corps des écrans, sur une colonne.
+component Para inherits Label {
+    tone: Tone.secondary;
+    wrap: word-wrap;
+}
+
+// Le titre d'un écran du panneau.
+component PanelTitle inherits Label {
+    role: TextRole.title;
+    font-family: "Enriqueta";
+    wrap: word-wrap;
+}
+
+// Un lien : des mots, pas une touche. Il propose une sortie sans disputer sa place à la touche bleue.
+component TextLink inherits HorizontalLayout {
+    in property <string> text;
+    callback clicked();
+    alignment: start;
+    Label {
+        text: root.text;
+        ink: Colour.accent;
+        opacity: area.has-hover ? 0.7 : 1;
+        area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+    }
+}
+
+// Le titre d'un repli : ce qui est rare reste plié, sans touche de plus à l'écran.
+component FoldHead inherits Rectangle {
+    in property <string> title;
+    in-out property <bool> open;
+    callback toggled(bool);
+    height: 24px;
+    HorizontalLayout {
+        spacing: Space.xs;
+        alignment: start;
+        VerticalLayout {
+            alignment: center;
+            Icon { source: root.open ? Icons.chevron-down : Icons.chevron-right; width: 12px; height: 12px; }
+        }
+        Label { text: root.title; tone: Tone.secondary; overflow: elide; horizontal-stretch: 1; }
+    }
+    TouchArea { mouse-cursor: pointer; clicked => { root.open = !root.open; root.toggled(root.open); } }
+}
+
+// Une marque d'étape : le chiffre à faire, la coche de ce qui est fait.
+component StepDisc inherits Rectangle {
+    in property <string> number;
+    in property <bool> current;
+    in property <bool> done;
+    width: 24px;
+    height: 24px;
+    border-radius: self.width / 2;
+    background: root.current ? Colour.selected : transparent;
+    border-width: root.current ? 0px : Stroke.line;
+    border-color: Colour.separator;
+    if !root.done: Label {
+        text: root.number;
+        role: TextRole.value;
+        ink: root.current ? Colour.ground : Colour.ink-secondary;
+        centred: true;
+    }
+    if root.done: Icon { source: Icons.done; ink: Colour.confirm; width: 14px; height: 14px; }
+}
+
+// Le calibrage : le menu, de quoi rééditer celui qui est choisi, et de quoi en créer un. Son nom ne change plus : il est imprimé sur ses mires.
+component PresetBar inherits VerticalLayout {
+    // L'assistant propose aussi d'effacer ses réglages ; un second clic le confirme, rien ne le rattrape.
+    in property <bool> resets;
+    property <bool> confirming;
+    spacing: Space.s;
+    HorizontalLayout {
+        spacing: Space.s;
+        Picker {
+            horizontal-stretch: 1;
+            value: Ui.preset-name;
+            rows: Ui.presets;
+            current: Ui.active;
+            chosen(i) => { Ui.select-preset(i); }
+            remove-row(i) => { Ui.delete-preset(i); }
+        }
+        // Rééditer n'a de sens que pour un calibrage à soi, et hors d'une édition en cours.
+        Button {
+            square: true;
+            has-icon: true;
+            icon: Icons.edit;
+            help: "Modifier ce calibrage";
+            enabled: Ui.preset-own && (Ui.step == 1 || Ui.wizard == 5);
+            clicked => { Ui.edit-preset(); }
+        }
+        Button {
+            square: true;
+            has-icon: true;
+            icon: Icons.add;
+            help: "Nouveau calibrage";
+            clicked => { Ui.new-preset(); }
+        }
+    }
+    if root.resets && Ui.tweaked: TextLink {
+        text: root.confirming ? "Clique encore pour effacer ces réglages" : "Remettre à zéro";
+        clicked => {
+            if (root.confirming) {
+                root.confirming = false;
+                Ui.reset-correction();
+            } else {
+                root.confirming = true;
+            }
+        }
+    }
+    if Ui.preset-event != "": Label { text: Ui.preset-event; ink: Colour.confirm; wrap: word-wrap; }
+    Timer {
+        interval: 8s;
+        running: root.confirming;
+        triggered => { root.confirming = false; }
+    }
+}
+
+// Les repères de l'assistant : où l'on en est, et de quoi rejoindre chaque temps.
+component WizardMarks inherits VerticalLayout {
+    spacing: Space.xs;
+    Label {
+        text: Ui.wizard < 5 ? "Étape " + (Ui.wizard + 1) + " sur 5" : "Ton calibrage";
+        role: TextRole.value;
+        tone: Tone.tertiary;
+    }
+    HorizontalLayout {
+        spacing: Space.xs;
+        height: 16px;
+        for i in 5: Rectangle {
+            horizontal-stretch: 1;
+            Rectangle {
+                y: (parent.height - self.height) / 2;
+                height: mark.has-hover ? 6px : 4px;
+                border-radius: self.height / 2;
+                background: i == Ui.wizard ? Colour.selected : i < Ui.wizard ? Colour.track-fill : Colour.track;
+            }
+            mark := TouchArea { mouse-cursor: pointer; clicked => { Ui.set-wizard(i); } }
+        }
+    }
+}
+
+// Pendant un tirage : ce qui se passe, et ce qu'il reste à ne pas faire.
+component PrintingNote inherits VerticalLayout {
+    spacing: Space.s;
+    Label { text: Ui.print-step; wrap: word-wrap; }
+    Progress { fraction: Ui.print-fraction; }
+    Para { text: "Ne touche pas à la feuille tant qu'elle n'est pas sortie : elle passe quatre fois."; }
+    if Ui.batching: Button {
+        text: Ui.batch-stopping ? "Arrêt après cette feuille…" : "Arrêter après cette feuille";
+        enabled: !Ui.batch-stopping;
+        fills: true;
+        clicked => { Ui.stop-batch(); }
+    }
+}
+
+// Un bord à relever, nommé en toutes lettres.
+component EdgeField inherits VerticalLayout {
+    in property <string> name;
+    in property <string> value;
+    callback entered(string);
+    width: 76px;
+    spacing: Space.xxs;
+    Label { text: root.name; role: TextRole.value; tone: Tone.secondary; centred: true; }
+    TextField {
+        value: root.value;
+        placeholder: "ex. −1";
+        centred: true;
+        edited(t) => { root.entered(t); }
+        accepted(t) => { root.entered(t); }
+        left(t) => { root.entered(t); }
+    }
+}
+
+// Les quatre bords autour d'un mot : chaque champ est du côté qu'il mesure.
+component EdgeFields inherits VerticalLayout {
+    spacing: Space.s;
+    HorizontalLayout {
+        alignment: center;
+        EdgeField { name: "Haut"; value: Ui.reading-h; entered(t) => { Ui.set-reading(2, t); } }
+    }
+    HorizontalLayout {
+        spacing: Space.s;
+        alignment: center;
+        EdgeField { name: "Gauche"; value: Ui.reading-g; entered(t) => { Ui.set-reading(0, t); } }
+        VerticalLayout {
+            alignment: end;
+            Rectangle {
+                width: 80px;
+                height: 40px;
+                Label { text: "en mm"; role: TextRole.value; tone: Tone.tertiary; centred: true; }
+            }
+        }
+        EdgeField { name: "Droite"; value: Ui.reading-d; entered(t) => { Ui.set-reading(1, t); } }
+    }
+    HorizontalLayout {
+        alignment: center;
+        EdgeField { name: "Bas"; value: Ui.reading-b; entered(t) => { Ui.set-reading(3, t); } }
+    }
+}
+
+// Un exemple de lecture : une règle dessinée comme sur la mire (grands traits reliés à leur chiffre, petits traits au demi-millimètre),
+// coupée au bord du papier. `edge` place ce bord : 40 sur le trait −1, 50 sur le petit trait entre −1 et 0.
+component RulerExample inherits Rectangle {
+    in property <length> edge;
+    in property <string> mark;
+    in property <int> strong-from;
+    in property <int> strong-to;
+    width: 280px;
+    height: 64px;
+    background: Colour.canvas;
+    border-radius: Radius.badge;
+    clip: true;
+    Rectangle {
+        x: root.edge;
+        width: parent.width - root.edge;
+        background: #ffffff;
+        clip: true;
+        Path {
+            x: -root.edge;
+            y: 0;
+            width: 280px;
+            height: 64px;
+            viewbox-width: 280;
+            viewbox-height: 64;
+            stroke: #6b6b6b;
+            stroke-width: 1px;
+            commands: "M 0 6 L 280 6 M 20 6 L 20 22 L 86 40 L 86 44 M 40 6 L 40 22 L 112 40 L 112 44 M 60 6 L 60 22 L 138 40 L 138 44 M 80 6 L 80 22 L 164 40 L 164 44 M 100 6 L 100 22 L 190 40 L 190 44 M 120 6 L 120 22 L 216 40 L 216 44 M 30 6 L 30 14 M 50 6 L 50 14 M 70 6 L 70 14 M 90 6 L 90 14 M 110 6 L 110 14";
+        }
+        Path {
+            x: -root.edge;
+            y: 0;
+            width: 280px;
+            height: 64px;
+            viewbox-width: 280;
+            viewbox-height: 64;
+            stroke: Colour.accent;
+            stroke-width: 2px;
+            commands: root.mark;
+        }
+    }
+    Rectangle { x: root.edge; width: 2px; background: Colour.accent; }
+    for mark[i] in [{ t: "−2", x: 86px }, { t: "−1", x: 112px }, { t: "0", x: 138px }, { t: "+1", x: 164px }, { t: "+2", x: 190px }, { t: "+3", x: 216px }]: Label {
+        x: mark.x - 13px;
+        y: 45px;
+        width: 26px;
+        height: 18px;
+        text: mark.t;
+        role: TextRole.value;
+        ink: i >= root.strong-from && i <= root.strong-to ? Colour.accent : Colour.ink-secondary;
+        centred: true;
+    }
+}
+
+// Les trois écarts d'un palier, nommés par ce qu'on voit sur le papier.
+component ColourTunes inherits VerticalLayout {
+    spacing: Space.s;
+    Tune {
+        label: "Cyan ou rouge";
+        readout: Ui.text-r;
+        value: Ui.delta-r;
+        lowest: -32;
+        highest: 32;
+        step: 0.5;
+        rest: 0;
+        fill: SliderFill.bipolar;
+        low: #2fb8c9;
+        high: #e0483e;
+        changed(v) => { Ui.set-delta(0, v); }
+        reset => { Ui.set-delta(0, 0); }
+    }
+    Tune {
+        label: "Magenta ou vert";
+        readout: Ui.text-g;
+        value: Ui.delta-g;
+        lowest: -32;
+        highest: 32;
+        step: 0.5;
+        rest: 0;
+        fill: SliderFill.bipolar;
+        low: #d14bb0;
+        high: #3fb868;
+        changed(v) => { Ui.set-delta(1, v); }
+        reset => { Ui.set-delta(1, 0); }
+    }
+    Tune {
+        label: "Jaune ou bleu";
+        readout: Ui.text-b;
+        value: Ui.delta-b;
+        lowest: -32;
+        highest: 32;
+        step: 0.5;
+        rest: 0;
+        fill: SliderFill.bipolar;
+        low: #dcc23a;
+        high: #3f7fe0;
+        changed(v) => { Ui.set-delta(2, v); }
+        reset => { Ui.set-delta(2, 0); }
+    }
+}
+
+// Le temps 1 : le nom. Il sert de numéro de série : imprimé sur la mire, il ne change plus une fois le calibrage créé.
+component NameStep inherits VerticalLayout {
+    spacing: Space.m;
+    if Ui.name-fixed: PanelTitle { text: "« " + Ui.preset-name + " »"; }
+    if Ui.name-fixed: Para { text: "Ce nom est imprimé sur ses mires : il ne change plus."; }
+    if !Ui.name-fixed: PanelTitle { text: "Nomme ce calibrage"; }
+    if !Ui.name-fixed: Para { text: "Il sera imprimé sur la mire, pour la retrouver parmi les autres : il ne changera plus."; }
+    if !Ui.name-fixed: TextField {
+        value: Ui.preset-name;
+        placeholder: "Nom du calibrage";
+        init => { self.take-focus-selecting(); }
+        edited(t) => { Ui.rename-preset(t); }
+        accepted(t) => { Ui.wizard-next(); }
+        left(t) => { Ui.rename-done(); }
+    }
+    if Ui.wizard-note != "": Label { text: Ui.wizard-note; tone: Tone.caution; wrap: word-wrap; }
+}
+
+// Le temps 2 : la mire.
+component MireStep inherits VerticalLayout {
+    spacing: Space.m;
+    PanelTitle { text: "Imprime la mire"; }
+    Para { text: "La feuille montrera ce que ton imprimante fait vraiment : où tombe l'image, et comment sortent les gris."; }
+    Para { text: "Vérifie que la cartouche Postcard est en place. Une feuille, environ une minute."; }
+    if !Ui.printer-seen: Label { text: Ui.printer-hint; tone: Tone.caution; wrap: word-wrap; }
+    if Ui.printer-warning != "": Label { text: Ui.printer-warning; tone: Tone.caution; wrap: word-wrap; }
+}
+
+// Le temps 3 : les bords.
+component EdgesStep inherits VerticalLayout {
+    property <bool> manual;
+    spacing: Space.m;
+    if Ui.wizard-note != "": Label { text: Ui.wizard-note; ink: Colour.confirm; wrap: word-wrap; }
+    PanelTitle { text: "Mesure les bords"; }
+    Para { text: "Prends le tirage. Sur chaque règle, suis le trait qui tombe sur le bord du papier jusqu'à son chiffre, et tape-le. Un petit trait vaut un demi-millimètre : à cette précision, c'est très bien."; }
+    VerticalLayout {
+        spacing: Space.xs;
+        HorizontalLayout {
+            alignment: center;
+            RulerExample { edge: 40px; mark: "M 41 6 L 41 22 L 112 40 L 112 44"; strong-from: 1; strong-to: 1; }
+        }
+        Label { text: "Le bord tombe sur le trait −1 : tape −1."; role: TextRole.note; wrap: word-wrap; }
+    }
+    VerticalLayout {
+        spacing: Space.xs;
+        HorizontalLayout {
+            alignment: center;
+            RulerExample { edge: 50px; mark: "M 51 6 L 51 14"; strong-from: 1; strong-to: 2; }
+        }
+        Label { text: "Le bord tombe sur le petit trait entre −1 et 0 : tape −0,5."; role: TextRole.note; wrap: word-wrap; }
+    }
+    EdgeFields { }
+    FoldHead { title: "Ajuster à la main"; open <=> root.manual; }
+    if root.manual: VerticalLayout {
+        spacing: Space.m;
+        Tune {
+            label: "Vers la gauche ou la droite";
+            readout: Ui.text-x;
+            value: Ui.offset-x;
+            lowest: -Ui.offset-x-max;
+            highest: Ui.offset-x-max;
+            step: 0.05;
+            rest: 0;
+            fill: SliderFill.none;
+            changed(v) => { Ui.set-value("offset-x", v); }
+            reset => { Ui.set-value("offset-x", 0); }
+        }
+        Tune {
+            label: "Vers le haut ou le bas";
+            readout: Ui.text-y;
+            value: Ui.offset-y;
+            lowest: -Ui.offset-y-max;
+            highest: Ui.offset-y-max;
+            step: 0.05;
+            rest: 0;
+            fill: SliderFill.none;
+            changed(v) => { Ui.set-value("offset-y", v); }
+            reset => { Ui.set-value("offset-y", 0); }
+        }
+    }
+}
+
+// Une phrase à ne pas manquer, posée sur un fond.
+component Callout inherits Rectangle {
+    in property <string> text;
+    background: Colour.canvas;
+    border-radius: Radius.badge;
+    VerticalLayout {
+        padding: Space.s;
+        Label { text: root.text; wrap: word-wrap; }
+    }
+}
+
+// L'information dont dépend tout le calibrage : elle reste en vue à chaque sous-étape.
+component KeyMessage inherits Rectangle {
+    background: #0071e314;
+    border-radius: Radius.badge;
+    VerticalLayout {
+        padding: Space.s;
+        spacing: Space.xxs;
+        Label { text: "Reproduis à l'écran ce que tu vois sur ton papier."; font-weight: 600; wrap: word-wrap; }
+        Para { text: "Défauts compris : si ton papier tire au vert, l'écran doit tirer au vert. Ne cherche pas à corriger toi-même, c'est l'app qui compense ensuite."; }
+    }
+}
+
+// Où l'on en est des couleurs : une pastille par sous-étape, cochée quand on y a touché, de quoi y revenir.
+component PartMarks inherits VerticalLayout {
+    spacing: Space.xs;
+    Label { text: "Couleurs, " + (Ui.colour-part + 1) + " sur 5"; role: TextRole.value; tone: Tone.tertiary; }
+    HorizontalLayout {
+        for name[i] in ["Luminosité", "Clairs", "Moyens", "Foncés", "Noir"]: Rectangle {
+            horizontal-stretch: 1;
+            height: 44px;
+            StepDisc {
+                x: (parent.width - self.width) / 2;
+                y: 0;
+                number: i + 1;
+                current: i == Ui.colour-part;
+                done: i != Ui.colour-part && mod(floor(Ui.part-mask / pow(2, i)), 2) == 1;
+            }
+            Label {
+                y: 26px;
+                width: parent.width;
+                height: 18px;
+                text: name;
+                role: TextRole.caption;
+                tone: i == Ui.colour-part ? Tone.primary : Tone.secondary;
+                centred: true;
+            }
+            TouchArea { mouse-cursor: pointer; clicked => { Ui.set-part(i); } }
+        }
+    }
+}
+
+// Le temps 4 : les couleurs, une question à la fois.
+component ColoursStep inherits VerticalLayout {
+    property <bool> curve;
+    property <int> part: Ui.colour-part;
+    spacing: Space.m;
+    PanelTitle { text: "Copie ton papier à l'écran"; }
+    if Ui.wizard-note != "": Callout { text: Ui.wizard-note; }
+    KeyMessage { }
+    PartMarks { }
+    if root.part == 0: VerticalLayout {
+        spacing: Space.m;
+        Label { text: "Ton papier est-il plus sombre ou plus clair que l'écran ?"; wrap: word-wrap; }
+        Para { text: "Pose ta première feuille à côté de l'écran, à la lumière du jour ou sous une lampe blanche. Compare la clarté, pas la teinte : la teinte vient ensuite."; }
+        Para { text: "Plus sombre ? Tire vers la gauche. Plus clair ? Vers la droite. Arrête-toi quand l'écran a la même clarté que le papier."; }
+        Tune {
+            label: "Luminosité";
+            readout: Ui.text-stops;
+            value: Ui.stops;
+            lowest: -1.5;
+            highest: 1.5;
+            step: 1 / 12;
+            rest: 0;
+            fill: SliderFill.none;
+            changed(v) => { Ui.set-value("stops", v); }
+            reset => { Ui.set-value("stops", 0); }
+        }
+        Label { text: Ui.text-stops-note; role: TextRole.note; wrap: word-wrap; }
+        Label { text: "Même clarté ? « Suivant » suffit."; role: TextRole.note; wrap: word-wrap; }
+    }
+    if root.part >= 1 && root.part <= 3: VerticalLayout {
+        spacing: Space.m;
+        Label { text: root.part == 1 ? "Les clairs de ton papier tirent vers quelle couleur ?" : root.part == 2 ? "Les gris moyens de ton papier tirent vers quelle couleur ?" : "Les foncés de ton papier tirent vers quelle couleur ?"; wrap: word-wrap; }
+        Para { text: "Regarde surtout les cases " + Ui.zone-cases + " de la mire. Pousse le curseur du côté de cette couleur : l'écran la prend aussi."; }
+        ColourTunes { }
+        Label { text: "Violet : un peu de magenta et de bleu. Orange : rouge et jaune. Olive : jaune et un peu de vert."; role: TextRole.note; wrap: word-wrap; }
+        Label { text: "Pas de teinte ici ? « Suivant » suffit."; role: TextRole.note; wrap: word-wrap; }
+    }
+    if root.part == 4: VerticalLayout {
+        property <bool> fine: false;
+        spacing: Space.m;
+        if !self.fine: Label { text: "Le carré noir de ton papier tire vers quelle couleur ?"; wrap: word-wrap; }
+        if !self.fine: Para { text: "Le plus dur à juger. Une petite correction suffit ; passe si tu ne vois pas de teinte."; }
+        if !self.fine: ColourTunes { }
+        if !self.fine: Label { text: "Pas besoin de perfection : quand c'est proche à un mètre, c'est bon."; wrap: word-wrap; }
+        FoldHead { title: "Réglage gris par gris"; open <=> parent.fine; toggled(v) => { Ui.set-fine(v); } }
+        if self.fine: Para { text: "Pour une case qui reste à part : clique-la, ⇧ clic pour en prendre plusieurs."; }
+        if self.fine: PatchGrid { }
+        if self.fine: Label { text: "Sur le papier, " + Ui.patch-title + " tire vers :"; wrap: word-wrap; }
+        if self.fine: ColourTunes { }
+        if self.fine: FoldHead { title: "Voir la courbe"; open <=> root.curve; }
+        if self.fine && root.curve: CurvePlot { }
+    }
+}
+
+// Le temps 5 : la vérification. La mire sort recalée et corrigée : c'est la preuve.
+component CheckStep inherits VerticalLayout {
+    spacing: Space.m;
+    if !Ui.verified: PanelTitle { text: "Vérifie"; }
+    if !Ui.verified && Ui.wizard-note != "": Callout { text: Ui.wizard-note; }
+    if !Ui.verified: Para { text: "Imprime la mire avec tes réglages : cette fois, elle sort recalée et corrigée. Une feuille, environ une minute."; }
+    if Ui.verified: Label { text: "Ta mire de vérification est sortie."; ink: Colour.confirm; }
+    if Ui.verified: Label { text: "Tiens la feuille à côté de l'écran. Les gris doivent paraître neutres. Une légère teinte peut rester dans le noir."; wrap: word-wrap; }
+    if Ui.verified: Para { text: Ui.check-line; }
+    if Ui.verified: TextLink { text: "Règles loin de 0 ? Revoir les bords"; clicked => { Ui.set-wizard(2); } }
+    if Ui.verified: PanelTitle { text: "Elle ressemble à l'écran ?"; }
+}
+
+// La fin de l'assistant, et l'état qu'on retrouve en revenant, sans devoir tout refaire.
+component RecapStep inherits VerticalLayout {
+    spacing: Space.m;
+    PanelTitle { text: Ui.recap-title; }
+    Para { text: Ui.recap-colours; }
+    Para { text: Ui.recap-edges; }
+    if Ui.recap-check != "": Label { text: Ui.recap-check; tone: Tone.caution; wrap: word-wrap; }
+    Para { text: Ui.recap-next; }
+}
+
+// Le panneau de l'assistant : le preset en haut, une consigne, ses touches toujours au même endroit.
+component WizardPanel inherits VerticalLayout {
+    property <length> half: (self.width - 2 * Space.m - Space.s) / 2;
+    VerticalLayout {
+        vertical-stretch: 0;
+        padding-left: Space.m;
+        padding-right: Space.m;
+        padding-top: Space.s;
+        padding-bottom: Space.s;
+        spacing: Space.s;
+        PresetBar { resets: true; }
+    }
+    Divider { }
+    Scroller {
+        vertical-stretch: 1;
+        in property <int> at: Ui.wizard * 10 + Ui.colour-part;
+        changed at => { self.content-y = 0; }
+        content-height: column.preferred-height;
+        column := VerticalLayout {
+            width: parent.width;
+            padding: Space.m;
+            spacing: Space.m;
+            WizardMarks { }
+            if Ui.wizard == 0: NameStep { }
+            if Ui.wizard == 1: MireStep { }
+            if Ui.wizard == 2: EdgesStep { }
+            if Ui.wizard == 3: ColoursStep { }
+            if Ui.wizard == 4: CheckStep { }
+            if Ui.wizard == 5: RecapStep { }
+        }
+    }
+    Divider { }
+    VerticalLayout {
+        vertical-stretch: 0;
+        padding: Space.m;
+        spacing: Space.s;
+        if Ui.printing: PrintingNote { }
+        // Le verdict des bords reste en vue, quels que soient les chiffres qu'on vient de taper.
+        if Ui.wizard == 2: Label { text: Ui.reading-result; tone: Ui.reading-bad ? Tone.caution : Tone.secondary; wrap: word-wrap; }
+        // Une seule touche bleue, puis la sortie.
+        if Ui.wizard == 0: HorizontalLayout {
+            spacing: Space.s;
+            Button { text: "Retour"; fixed-width: root.half; clicked => { Ui.wizard-back(); } }
+            Button { text: "Suivant"; kind: ButtonKind.accent; fixed-width: root.half; clicked => { Ui.wizard-next(); } }
+        }
+        if Ui.wizard == 1: Button {
+            text: Ui.printing ? "Impression…" : "Imprimer la mire";
+            kind: ButtonKind.accent;
+            enabled: Ui.printer-seen && !Ui.printing;
+            fills: true;
+            clicked => { Ui.print(); }
+        }
+        if Ui.wizard == 1: HorizontalLayout {
+            spacing: Space.s;
+            Button { text: "Retour"; fixed-width: root.half; enabled: !Ui.printing; clicked => { Ui.wizard-back(); } }
+            Button { text: "Je l'ai déjà"; fixed-width: root.half; enabled: !Ui.printing; clicked => { Ui.wizard-next(); } }
+        }
+        if Ui.wizard == 2 || Ui.wizard == 3: HorizontalLayout {
+            spacing: Space.s;
+            Button { text: "Retour"; fixed-width: root.half; clicked => { Ui.wizard-back(); } }
+            Button { text: "Suivant"; kind: ButtonKind.accent; fixed-width: root.half; clicked => { Ui.wizard-next(); } }
+        }
+        if Ui.wizard == 4 && !Ui.verified: Button {
+            text: Ui.printing ? "Impression…" : "Imprimer la vérification";
+            kind: ButtonKind.accent;
+            enabled: Ui.printer-seen && !Ui.printing;
+            fills: true;
+            clicked => { Ui.print(); }
+        }
+        if Ui.wizard == 4 && !Ui.verified: HorizontalLayout {
+            spacing: Space.s;
+            Button { text: "Retour"; fixed-width: root.half; enabled: !Ui.printing; clicked => { Ui.wizard-back(); } }
+            Button { text: "Passer"; fixed-width: root.half; enabled: !Ui.printing; clicked => { Ui.wizard-next(); } }
+        }
+        if Ui.wizard == 4 && Ui.verified: Button {
+            text: "C'est bon";
+            kind: ButtonKind.accent;
+            fills: true;
+            clicked => { Ui.wizard-next(); }
+        }
+        if Ui.wizard == 4 && Ui.verified: Button { text: "Ajuster encore"; fills: true; clicked => { Ui.wizard-back(); } }
+        if Ui.wizard == 5: Button {
+            text: Ui.calibrated ? "Imprimer mes photos" : "Commencer";
+            kind: ButtonKind.accent;
+            fills: true;
+            clicked => {
+                if (Ui.calibrated) { Ui.set-step(1); } else { Ui.set-wizard(0); }
+            }
+        }
+        if Ui.wizard == 5: Button {
+            text: Ui.calibrated ? "Refaire le calibrage" : "Imprimer mes photos";
+            fills: true;
+            clicked => {
+                if (Ui.calibrated) { Ui.edit-preset(); } else { Ui.set-step(1); }
+            }
+        }
+    }
+}
+
+// Un petit « ? » : son explication s'ouvre au survol, dans une bulle, au lieu de prendre sa place dans le panneau.
+component HelpMark inherits Rectangle {
+    in property <string> note;
+    width: 16px;
+    height: 16px;
+    Icon { source: Icons.question; tone: over.has-hover ? Tone.primary : Tone.tertiary; width: 16px; height: 16px; }
+    over := TouchArea {
+        changed has-hover => { Tips.note(self.has-hover, root.note, root.absolute-position.x, root.absolute-position.y + root.height); }
+    }
+}
+
+// Une case bleue et ses mots, qui la cochent aussi ; sa note, au survol.
+component BlueCheck inherits Rectangle {
+    in property <string> text;
+    in property <bool> on;
+    in property <bool> enabled: true;
+    in property <string> help;
+    in property <TextRole> role: TextRole.caption;
+    callback toggled(bool);
+    width: row.preferred-width;
+    opacity: root.enabled ? 1 : 0.4;
+    row := HorizontalLayout {
+        spacing: Space.xs;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 18px;
+                height: 18px;
+                border-radius: 5px;
+                background: root.on ? #0071e3 : #ffffff;
+                border-width: root.on ? 0px : 1.5px;
+                border-color: #b0b0b5;
+                if root.on: Icon { source: Icons.done; ink: #ffffff; width: 12px; height: 12px; }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Label { text: root.text; role: root.role; tone: root.on ? Tone.primary : Tone.secondary; }
+        }
+    }
+    TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.toggled(!root.on); }
+        changed has-hover => { Tips.hover(self.has-hover, root.help, root.absolute-position.x, root.absolute-position.y + root.height); }
+    }
+}
+
+// Le titre d'une partie, son « ? », et sa case s'il y en a une.
+component SectionHead inherits HorizontalLayout {
+    in property <string> title;
+    in property <string> help;
+    in property <bool> applies: true;
+    in property <bool> on;
+    callback toggled(bool);
+    spacing: Space.xs;
+    height: 24px;
+    VerticalLayout {
+        alignment: center;
+        Label { text: root.title; role: TextRole.section; }
+    }
+    VerticalLayout {
+        alignment: center;
+        HelpMark { note: root.help; }
+    }
+    Rectangle { horizontal-stretch: 1; }
+    // Ce qu'on règle ici vaut pour toutes les images, ou pour la seule sélectionnée.
+    if root.applies: BlueCheck { text: "À toutes les images"; on: root.on; toggled(v) => { root.toggled(v); } }
+}
+
+// Une partie du panneau, entre deux séparateurs.
+component Section inherits VerticalLayout {
+    padding: Space.m;
+    spacing: Space.s;
+}
+
+// Le panneau de l'étape Imprimer : ce qui va sortir, puis le calibrage, le cadrage, et ce qui est rare, replié.
+component PrintPanel inherits VerticalLayout {
+    // Ce qui empêche d'imprimer, là où le regard se pose en cherchant la touche, juste au-dessus.
+    property <string> why: Ui.strip.length == 0 ? "Ajoute une photo pour imprimer."
+        : !Ui.printer-seen ? Ui.printer-hint
+        : Ui.printer-warning;
+    // Ce qui va sortir, dit au survol. Ne reste affiché que ce qui demande d'agir ou se passe en ce moment.
+    property <string> outcome: Ui.strip.length == 0 ? "Ajoute une photo pour imprimer."
+        : Ui.print-summary + (Ui.sheet-turned ? " La feuille sort en hauteur : ta photo y est tournée, c'est normal." : "");
+    // Sa place reste réservée : la touche de la série ne décale pas ce qui est dessous.
+    VerticalLayout {
+        vertical-stretch: 0;
+        min-height: 104px;
+        alignment: start;
+        padding: Space.m;
+        spacing: Space.s;
+        if Ui.printing: PrintingNote { }
+        if !Ui.printing && Ui.print-done: PanelTitle { text: "C'est imprimé."; }
+        if !Ui.printing && Ui.print-done && Ui.has-next-photo && !Ui.batch-done: Button { text: "Photo suivante"; fills: true; clicked => { Ui.next-photo(); } }
+        if !Ui.printing && Ui.print-done: Para { text: Ui.done-line; }
+        if !Ui.printing && Ui.print-done && Ui.on-starter: Para { text: "Elle ne ressemble pas à l'écran ? Calibre ton imprimante : environ 5 minutes et 2 feuilles."; }
+        if !Ui.printing && Ui.print-done && Ui.on-starter: Button { text: "Calibrer mon imprimante"; fills: true; clicked => { Ui.set-wizard(0); } }
+        if !Ui.printing && !Ui.print-done: SectionHead { title: "Impression"; help: root.outcome; applies: false; }
+        if !Ui.printing && !Ui.print-done && Ui.strip.length > 0 && root.why != "": Label { text: root.why; tone: Tone.caution; wrap: word-wrap; }
+        if !Ui.printing && !Ui.print-done && root.why == "" && Ui.strip.length > 1: Button { text: Ui.batch-label; fills: true; clicked => { Ui.print-all(); } }
+    }
+    Divider { }
+    Scroller {
+        vertical-stretch: 1;
+        content-height: column.preferred-height;
+        column := VerticalLayout {
+            width: parent.width;
+            Section {
+                SectionHead { title: "Calibrage"; help: Ui.preset-note; on: Ui.apply-preset; toggled(v) => { Ui.set-apply(0, v); } }
+                PresetBar { }
+            }
+            Divider { }
+            Section {
+                SectionHead {
+                    title: "Cadrage";
+                    help: "Remplir la feuille : la photo couvre tout, ses bords sont coupés. Photo entière : rien n'est coupé, le fond reste visible si les proportions diffèrent de la feuille.";
+                    on: Ui.apply-fill;
+                    toggled(v) => { Ui.set-apply(1, v); }
+                }
+                Tabs {
+                    tabs: ["Remplir la feuille", "Photo entière"];
+                    selected: Ui.fill ? 0 : 1;
+                    picked(i) => { Ui.set-flag("fill", i == 0); }
+                }
+            }
+            Divider { }
+            Section {
+                SectionHead {
+                    title: "Marges";
+                    help: "À 0, la photo va jusqu'aux bords et déborde de " + Ui.text-bleed + " mm : aucun liseré. En négatif, elle déborde davantage. Pour un seul côté, écris dans sa bulle sur l'aperçu, dont le filet marque le bord du papier.";
+                    on: Ui.apply-margins;
+                    toggled(v) => { Ui.set-apply(2, v); }
+                }
+                Tune {
+                    label: "Les quatre côtés";
+                    readout: Ui.text-border;
+                    value: Ui.border;
+                    lowest: -6;
+                    highest: 20;
+                    step: 0.5;
+                    rest: 0;
+                    fill: SliderFill.none;
+                    changed(v) => { Ui.set-value("border", v); }
+                    reset => { Ui.set-value("border", 0); }
+                }
+            }
+            Divider { }
+            Section {
+                SectionHead {
+                    title: "Fond";
+                    help: "La couleur de la feuille autour de la photo : dans les marges, et là où la photo entière ne la remplit pas.";
+                    on: Ui.apply-background;
+                    toggled(v) => { Ui.set-apply(3, v); }
+                }
+                Tabs {
+                    tabs: ["Fond blanc", "Fond noir"];
+                    selected: Ui.border-black ? 1 : 0;
+                    picked(i) => { Ui.set-flag("border-black", i == 1); }
+                }
+            }
+        }
+    }
+}
+
+component Inspector inherits VerticalLayout {
+    if Ui.message != "": VerticalLayout {
+        padding: Space.m;
+        spacing: Space.s;
+        Label { text: Ui.message; tone: Tone.warning; wrap: word-wrap; }
+        Button { text: "Fermer"; fills: true; clicked => { Ui.dismiss-message(); } }
+    }
+    if Ui.message != "": Divider { }
+    if Ui.step == 0: WizardPanel { vertical-stretch: 1; }
+    if Ui.step == 1: PrintPanel { vertical-stretch: 1; }
+}
+
+// Une étiquette posée sur l'aperçu.
+component SideTag inherits Rectangle {
+    in property <string> text;
+    width: tag.preferred-width + 2 * Space.s;
+    height: tag.preferred-height + Space.s;
+    border-radius: self.height / 2;
+    background: #ffffffe6;
+    tag := Label { text: root.text; role: TextRole.caption; centred: true; }
+}
+
+// Une marge sur l'aperçu : une bulle hors du format, sa queue sur le bord du papier, et sa valeur à taper.
+// `side` : 0 haut, 1 droite, 2 bas, 3 gauche. Validée au retour ou en quittant le champ, jamais pendant qu'on écrit.
+component MarginBubble inherits Rectangle {
+    in property <int> side;
+    in property <string> value;
+    in property <length> tip-x;
+    in property <length> tip-y;
+    property <length> tail: 7px;
+    // Aussi large que ce qu'elle contient : la même marge à gauche et à droite, quelle que soit la valeur.
+    measure := Label { visible: false; text: field.text; }
+    unit := Label { visible: false; text: "mm"; }
+    width: max(60px, measure.preferred-width + unit.preferred-width + 3px + 2 * 12px + 6px);
+    height: 30px;
+    x: root.side == 1 ? root.tip-x + root.tail : root.side == 3 ? root.tip-x - root.tail - self.width : root.tip-x - self.width / 2;
+    y: root.side == 2 ? root.tip-y + root.tail : root.side == 0 ? root.tip-y - root.tail - self.height : root.tip-y - self.height / 2;
+    Rectangle {
+        border-radius: 12px;
+        background: #ffffff;
+        drop-shadow-blur: 14px;
+        drop-shadow-offset-y: 3px;
+        drop-shadow-color: #0000002e;
+    }
+    Path {
+        x: root.side == 1 ? 0.5px - root.tail : root.side == 3 ? root.width - 0.5px : (root.width - self.width) / 2;
+        y: root.side == 2 ? 0.5px - root.tail : root.side == 0 ? root.height - 0.5px : (root.height - self.height) / 2;
+        width: root.side == 1 || root.side == 3 ? root.tail : 14px;
+        height: root.side == 1 || root.side == 3 ? 14px : root.tail;
+        viewbox-width: root.side == 1 || root.side == 3 ? 7 : 14;
+        viewbox-height: root.side == 1 || root.side == 3 ? 14 : 7;
+        fill: #ffffff;
+        commands: root.side == 0 ? "M 0 0 L 14 0 L 7 7 Z" : root.side == 1 ? "M 7 0 L 7 14 L 0 7 Z" : root.side == 2 ? "M 0 7 L 14 7 L 7 0 Z" : "M 0 0 L 0 14 L 7 7 Z";
+    }
+    field := TextField {
+        width: parent.width;
+        compact: true;
+        bare: true;
+        centred: true;
+        suffix: "mm";
+        value: root.value;
+        accepted(t) => { Ui.set-margin(root.side, t); self.text = root.value; }
+        left(t) => { Ui.set-margin(root.side, t); self.text = root.value; }
+    }
+}
+
+// L'aperçu, les libellés de comparaison, et la poignée de l'avant/après ; sans photo, une grande zone de dépôt.
+component PreviewPane inherits Rectangle {
+    background: Colour.canvas;
+    // Avec une photo, la place des bulles autour de la feuille.
+    property <bool> bubbles: Ui.step == 1 && Ui.strip.length > 0;
+    property <length> pad-x: self.bubbles ? 72px : Space.l;
+    property <length> pad-y: self.bubbles ? 34px : Space.l;
+    property <length> room-width: self.width - 2 * self.pad-x;
+    property <length> room-height: self.height - 2 * self.pad-y;
+    property <float> scale: min(self.room-width / 1px / max(1, Ui.preview.width), self.room-height / 1px / max(1, Ui.preview.height));
+    property <length> shown-width: Ui.preview.width * self.scale * 1px;
+    property <length> shown-height: Ui.preview.height * self.scale * 1px;
+    property <length> shown-x: self.pad-x + (self.room-width - self.shown-width) / 2;
+    property <length> shown-y: self.pad-y + (self.room-height - self.shown-height) / 2;
+    property <length> edge-left: self.shown-x + self.shown-width * Ui.paper-left;
+    property <length> edge-right: self.shown-x + self.shown-width * Ui.paper-right;
+    property <length> edge-top: self.shown-y + self.shown-height * Ui.paper-top;
+    property <length> edge-bottom: self.shown-y + self.shown-height * Ui.paper-bottom;
+    Image {
+        x: root.pad-x;
+        y: root.pad-y;
+        width: root.room-width;
+        height: root.room-height;
+        source: Ui.preview;
+        image-fit: contain;
+    }
+    if Ui.loading: Label {
+        text: Ui.loading-text;
+        tone: Tone.secondary;
+        centred: true;
+    }
+    if Ui.step == 1 && Ui.strip.length == 0: Rectangle {
+        x: root.pad-x;
+        y: root.pad-y;
+        width: root.room-width;
+        height: root.room-height;
+        Inset { width: 100%; height: 100%; }
+        Rectangle {
+            border-radius: Radius.card;
+            border-width: Ui.drop-hover ? 2 * Stroke.line : 0px;
+            border-color: Colour.selected;
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: Space.xs;
+            Label { text: "Glisse tes photos ici, ou clique pour choisir"; role: TextRole.title; font-family: "Enriqueta"; centred: true; }
+            Label { text: "JPEG, HEIC, TIFF, PNG ou RAW"; tone: Tone.tertiary; centred: true; }
+        }
+        TouchArea { mouse-cursor: pointer; clicked => { Ui.open(); } }
+    }
+    if Ui.step == 0 && Ui.view-line != "": Label {
+        y: (root.pad-y - self.height) / 2;
+        width: root.width;
+        text: Ui.view-line;
+        tone: Tone.secondary;
+        centred: true;
+    }
+    if root.bubbles: MarginBubble { side: 0; value: Ui.text-top; tip-x: (root.edge-left + root.edge-right) / 2; tip-y: root.edge-top; }
+    if root.bubbles: MarginBubble { side: 1; value: Ui.text-right; tip-x: root.edge-right; tip-y: (root.edge-top + root.edge-bottom) / 2; }
+    if root.bubbles: MarginBubble { side: 2; value: Ui.text-bottom; tip-x: (root.edge-left + root.edge-right) / 2; tip-y: root.edge-bottom; }
+    if root.bubbles: MarginBubble { side: 3; value: Ui.text-left; tip-x: root.edge-left; tip-y: (root.edge-top + root.edge-bottom) / 2; }
+    if Ui.step == 0 && Ui.pending != "": SideTag {
+        text: Ui.pending;
+        x: (root.width - self.width) / 2;
+        y: root.height - self.height - Space.s;
+    }
+}
+
+component Strip inherits Scroller {
+    horizontal: true;
+    knob: false;
+    in property <length> cell: self.height - 2 * Space.s;
+    content-width: row.preferred-width;
+    content-height: self.height;
+    row := HorizontalLayout {
+        padding: Space.s;
+        spacing: Space.s;
+        alignment: start;
+        for item[i] in Ui.strip: Rectangle {
+            width: root.cell * 1.2;
+            border-radius: Radius.badge;
+            border-width: item.selected ? 2 * Stroke.line : 0px;
+            border-color: Colour.selected;
+            clip: true;
+            hover := TouchArea { clicked => { Ui.select(i); } }
+            Image {
+                x: Space.xxs;
+                y: Space.xxs;
+                width: parent.width - 2 * Space.xxs;
+                height: parent.height - 2 * Space.xxs;
+                source: item.thumb;
+                image-fit: contain;
+            }
+            remove := Rectangle {
+                x: parent.width - self.width - Space.xs;
+                y: Space.xs;
+                width: 24px;
+                height: 24px;
+                border-radius: self.width / 2;
+                background: cross.has-hover ? Colour.destructive : #ffffffe6;
+                opacity: hover.has-hover || cross.has-hover ? 1 : 0;
+                Label { text: "×"; tone: cross.has-hover ? Tone.on-fill : Tone.primary; centred: true; }
+                cross := TouchArea { clicked => { Ui.remove(i); } }
+            }
+        }
+        add := Rectangle {
+            width: root.cell * 1.2;
+            border-radius: Radius.badge;
+            border-width: Stroke.line;
+            border-color: Colour.track;
+            Label { text: "+"; role: TextRole.heading; tone: Tone.secondary; centred: true; }
+            TouchArea { clicked => { Ui.open(); } }
+        }
+    }
+}
+
+// L'état de l'imprimante, en mots.
+component StatusLine inherits HorizontalLayout {
+    spacing: Space.s;
+    VerticalLayout {
+        alignment: center;
+        Lamp { lit: Ui.printer-seen; }
+    }
+    Label {
+        text: Ui.printer-warning != "" ? Ui.printer-warning : Ui.printer-line;
+        tone: Ui.printer-warning != "" ? Tone.caution : Tone.secondary;
+        overflow: elide;
+        horizontal-stretch: 1;
+    }
+    if Ui.update-version != "": TextLink {
+        horizontal-stretch: 0;
+        text: Ui.updating ? "Mise à jour en cours…" : "Mettre à jour vers la " + Ui.update-version;
+        clicked => { if (!Ui.updating) { Ui.install-update(); } }
+    }
+}
+
+component Workshop inherits VerticalLayout {
+    HorizontalLayout {
+        padding: Space.s;
+        padding-left: Space.m;
+        padding-right: Space.m;
+        spacing: Space.l;
+        // Les deux étapes de l'app : on voit où l'on est, et qu'on peut en changer.
+        Tabs {
+            horizontal-stretch: 0;
+            width: 220px;
+            tabs: ["Calibrer", "Imprimer"];
+            selected: Ui.step;
+            picked(i) => { if (i != Ui.step) { Ui.set-step(i); } }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            StatusLine { }
+        }
+        // Ce que l'écran montre est ce qui s'imprime, et la touche le dit. Non calibré se choisit dans le menu des calibrages.
+        if Ui.step == 1: BlueCheck {
+            text: "Aperçu sans calibrage";
+            role: TextRole.label;
+            help: "Montre ton image telle qu'elle sortirait sans calibrage. Le tirage ne change pas : pour imprimer sans, choisis « Non calibré » dans le menu.";
+            on: Ui.view-raw;
+            enabled: !Ui.preset-locked && Ui.strip.length > 0;
+            horizontal-stretch: 0;
+            toggled(v) => { Ui.set-view-raw(v); }
+        }
+        if Ui.step == 1: Button {
+            text: Ui.printing ? "Impression…" : Ui.print-label;
+            widest: "Imprimer avec le réglage type";
+            kind: ButtonKind.accent;
+            enabled: Ui.printer-seen && !Ui.printing && Ui.strip.length > 0;
+            horizontal-stretch: 0;
+            clicked => { Ui.print(); }
+        }
+    }
+    Divider { }
+    HorizontalLayout {
+        vertical-stretch: 1;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            PreviewPane { vertical-stretch: 1; }
+            if Ui.step == 1 && Ui.strip.length > 0: Divider { }
+            if Ui.step == 1 && Ui.strip.length > 0: Strip { height: 104px; }
+        }
+        Divider { vertical: true; }
+        Inspector { width: 320px; }
+    }
+}
+
+// La première ouverture : à quoi sert l'app, et trois étapes qui se cochent, une seule active à la fois.
+component WelcomeStep inherits HorizontalLayout {
+    in property <string> number;
+    in property <string> title;
+    in property <bool> current;
+    in property <bool> done;
+    // Un clic sur une étape pas encore disponible répond.
+    callback tapped();
+    spacing: Space.m;
+    VerticalLayout {
+        alignment: start;
+        StepDisc {
+            number: root.number;
+            current: root.current;
+            done: root.done;
+            TouchArea { clicked => { root.tapped(); } }
+        }
+    }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        spacing: Space.s;
+        Label {
+            height: 24px;
+            text: root.title;
+            role: TextRole.section;
+            tone: root.current || root.done ? Tone.primary : Tone.tertiary;
+            TouchArea { clicked => { root.tapped(); } }
+        }
+        @children
+    }
+}
+
+component Welcome inherits Rectangle {
+    background: Colour.ground;
+    property <bool> printer-turn: Ui.installed && !Ui.printer-seen && !Ui.printer-skipped;
+    property <bool> calibrate-turn: Ui.installed && !root.printer-turn;
+    property <string> hint;
+    function explain() {
+        root.hint = !Ui.installed ? "Commence par installer les pilotes." : root.printer-turn ? "Branche d'abord l'imprimante, ou continue sans." : "";
+    }
+    VerticalLayout {
+        alignment: center;
+        padding: Space.l;
+        HorizontalLayout {
+            alignment: center;
+            VerticalLayout {
+                width: min(root.width - 2 * Space.l, 560px);
+                spacing: 2 * Space.l;
+                VerticalLayout {
+                    spacing: Space.s;
+                    Label { text: "Selphy Tirage"; role: TextRole.heading; font-family: "Enriqueta"; font-size: 3 * Space.m; }
+                    Para { text: "Imprime sur ta Canon SELPHY, de la CP800 à la CP1500, et tes tirages ressembleront à tes photos."; }
+                }
+                VerticalLayout {
+                    spacing: Space.l;
+                    WelcomeStep {
+                        number: "1";
+                        title: Ui.installed ? "Pilotes installés" : "Installe les pilotes";
+                        current: !Ui.installed;
+                        done: Ui.installed;
+                        if !Ui.installed: Para { text: "Deux logiciels libres, Gutenprint et selphy_print, font le lien entre ton Mac et l'imprimante. Ils se téléchargent et se construisent sur ce Mac, sans mot de passe : quelques minutes, une trentaine de Mo de réseau, 35 Mo sur le disque."; }
+                        if Ui.installing: Para { text: Ui.install-step; }
+                        if Ui.installing: Progress { fraction: Ui.install-fraction; }
+                        if Ui.needs-apple-tools: Label { text: "Il manque les outils de développement d'Apple. Installe-les, puis relance l'installation."; tone: Tone.caution; wrap: word-wrap; }
+                        if Ui.install-error != "": Label { text: Ui.install-error; tone: Tone.warning; wrap: word-wrap; }
+                        if !Ui.installed && !Ui.installing: HorizontalLayout {
+                            alignment: start;
+                            spacing: Space.s;
+                            Button {
+                                text: Ui.needs-apple-tools ? "Outils Apple" : "Installer";
+                                kind: ButtonKind.accent;
+                                clicked => {
+                                    if (Ui.needs-apple-tools) { Ui.install-apple-tools(); } else { Ui.install(); }
+                                }
+                            }
+                        }
+                    }
+                    WelcomeStep {
+                        number: "2";
+                        title: Ui.printer-seen ? "Imprimante branchée" : "Branche l'imprimante";
+                        tapped => { if (!self.current && !self.done) { root.explain(); } }
+                        current: root.printer-turn;
+                        done: Ui.printer-seen;
+                        if root.printer-turn: Para { text: "Un câble USB, de ce Mac à l'imprimante, et l'imprimante allumée. Cette étape se coche toute seule. Si rien ne bouge, rebranche le câble des deux côtés et rallume-la."; }
+                        if root.printer-turn: HorizontalLayout {
+                            alignment: start;
+                            Button { text: "Continuer sans"; clicked => { Ui.skip-printer(); } }
+                        }
+                    }
+                    WelcomeStep {
+                        number: "3";
+                        title: "Calibre";
+                        tapped => { if (!self.current) { root.explain(); } }
+                        current: root.calibrate-turn;
+                        if root.calibrate-turn: Para { text: "Chaque imprimante décale l'image et teinte les gris à sa façon. Tu imprimes une mire, tu reproduis à l'écran ce que tu vois sur le papier, et l'app compense. Environ 5 minutes et 2 feuilles."; }
+                        if root.calibrate-turn: HorizontalLayout {
+                            alignment: start;
+                            spacing: Space.m;
+                            Button { text: "Commencer"; kind: ButtonKind.accent; clicked => { Ui.set-wizard(0); } }
+                            VerticalLayout {
+                                alignment: center;
+                                TextLink { text: "Passer, imprimer tout de suite"; clicked => { Ui.set-step(1); } }
+                            }
+                        }
+                    }
+                }
+                // Sa place reste réservée : une phrase qui arrive ne déplace pas la touche qu'on allait cliquer.
+                VerticalLayout {
+                    height: 44px;
+                    spacing: Space.xs;
+                    alignment: start;
+                    if root.hint != "" && !root.calibrate-turn: Label { text: root.hint; tone: Tone.caution; }
+                    if Ui.pending != "": Label { text: Ui.pending; tone: Tone.secondary; overflow: elide; }
+                }
+            }
+        }
+    }
+}
+
+export component MainWindow inherits AppWindow {
+    title: "Selphy Tirage";
+    min-width: 1040px;
+    min-height: 680px;
+    preferred-width: 1280px;
+    preferred-height: 820px;
+    Timer { interval: 5s; running: Ui.pending != ""; triggered => { Ui.dismiss-pending(); } }
+    Timer { interval: 8s; running: Ui.preset-event != ""; triggered => { Ui.dismiss-event(); } }
+    // Un clic hors d'un champ lui reprend le clavier : c'est ce qui le valide.
+    KeyMonitor { width: 0px; height: 0px; }
+    if Ui.home: Welcome { }
+    if !Ui.home: Workshop { }
+    if Ui.drop-hover: Rectangle {
+        border-width: 2 * Stroke.line;
+        border-color: Colour.selected;
+    }
+    // Au-dessus de tout : les bulles d'aide et les infobulles des touches.
+    TipLayer { room: root.width; room-height: root.height; }
+}

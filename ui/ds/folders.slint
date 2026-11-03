@@ -1,0 +1,39 @@
+// The navigator's gauges and the line dragged to size the rows beside a photograph.
+import { DS } from "tokens.slint";
+import { Colour, Space, Stroke } from "theme.slint";
+
+export global NavigatorStyle {
+    // `DS.Control.navigatorMaxHeight`: the rows beside a photograph at their tallest.
+    out property <length> max: DS.control-navigator-max-height;
+    out property <length> star: DS.control-icon-size * 0.8;
+    out property <color> favourite: DS.tint-favourite;
+}
+
+// `NavigatorDivider`: the line under the rows, dragged to size them from nothing to the ceiling;
+// read in window space, since the line moves with the rows it sizes.
+export component RowsDivider inherits Rectangle {
+    in-out property <length> rows;
+    callback released(length);
+    property <length> start;
+    height: Stroke.line + 2 * Space.xs;
+    Rectangle {
+        height: Stroke.line;
+        background: Colour.separator;
+    }
+    grab := TouchArea {
+        mouse-cursor: MouseCursor.ns-resize;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                root.start = root.rows - self.absolute-position.y - self.mouse-y;
+            }
+            if (event.kind == PointerEventKind.up && event.button == PointerEventButton.left) {
+                root.released(root.rows);
+            }
+        }
+        moved => {
+            if (self.pressed) {
+                root.rows = max(0px, min(NavigatorStyle.max, root.start + self.absolute-position.y + self.mouse-y));
+            }
+        }
+    }
+}

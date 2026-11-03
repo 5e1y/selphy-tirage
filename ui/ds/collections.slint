@@ -1,0 +1,344 @@
+// The collections' cells and their scrolled surfaces: a list row, a tree row, a gallery tile, a heading.
+import { Colour, Space, Radius, State, RowStyle, TileStyle, ScrollStyle } from "theme.slint";
+import { Label, Icon, Picture, CardCorners, Ground, Tones, TextRole, Tone, Tips } from "base.slint";
+import { Badge, BadgeTone, Metal, BadgeStyle } from "badge.slint";
+import { Look, RenameField } from "controls.slint";
+import { Icons } from "icons.slint";
+import { Dot, Medal, RingPlacement, SelectionTone, SelectionRing } from "marks.slint";
+import { Reach, Reaches } from "reach.slint";
+
+// AppKit's overlay scroller over a surface's edge: drawn only while the content overflows, lit while
+// it moves, `linger` after, or while the pointer is on the edge, where it widens and takes the pointer.
+export component ScrollKnob {
+    in property <bool> horizontal;
+    // Along the scrolled axis: the length shown, the content's, and how far it has scrolled.
+    in property <length> page;
+    in property <length> whole;
+    in property <length> offset;
+    in property <bool> hovered;
+    // The pointer across the scrolled axis, so only the edge strip lights the knob.
+    in property <length> across;
+    // The board's widened knob: the strip held as if the pointer were on it.
+    in property <Look> look: Look.live;
+    // The offset a drag of the knob or a press on its track asks for, within the content.
+    callback dragged(length);
+    out property <bool> overflows: root.whole - root.page >= ScrollStyle.slack;
+    out property <bool> wide: root.overflows && (strip.has-hover || strip.pressed || root.look != Look.live);
+    out property <bool> lit: root.overflows && (root.moving || root.wide || (root.hovered && root.across >= (root.horizontal ? root.height : root.width) - ScrollStyle.reach));
+    property <bool> moving;
+    property <length> room: root.page - 2 * ScrollStyle.inset;
+    property <length> span: min(self.room, max(ScrollStyle.knob-min, self.room * root.page / root.whole));
+    property <length> along: ScrollStyle.inset + (self.room - self.span) * clamp(root.offset / (root.whole - root.page), 0, 1);
+    property <length> thick: root.wide ? ScrollStyle.knob-wide : ScrollStyle.knob;
+    animate thick { duration: ScrollStyle.fade; }
+    // The pointer along the track, where the knob is held from while dragged, and the way a held
+    // press on the track pages (-1 or 1, 0 when none).
+    property <length> pointer;
+    property <length> grip;
+    property <bool> dragging;
+    property <int> paging;
+    property <bool> repeating;
+    // Every user scroll calls it.
+    public function stir() {
+        root.moving = true;
+        linger.restart();
+    }
+    // The offset that lays the knob's leading end at `at`, the knob's travel standing for the content's.
+    function seek(at: length) {
+        root.dragged(clamp((at - ScrollStyle.inset) / max(root.room - root.span, ScrollStyle.slack), 0, 1) * (root.whole - root.page));
+        root.stir();
+    }
+    // A page toward the pointer, until the knob stands under it.
+    function step() {
+        if ((root.paging < 0 && root.pointer >= root.along) || (root.paging > 0 && root.pointer <= root.along + root.span)) {
+            root.paging = 0;
+            return;
+        }
+        root.dragged(clamp(root.offset + root.paging * (root.page - ScrollStyle.page-keep), 0, root.whole - root.page));
+        root.stir();
+    }
+    linger := Timer {
+        interval: ScrollStyle.linger;
+        running: root.moving;
+        triggered => { root.moving = false; }
+    }
+    Timer {
+        interval: root.repeating ? ScrollStyle.repeat : ScrollStyle.repeat-delay;
+        running: root.paging != 0;
+        triggered => {
+            root.repeating = true;
+            root.step();
+        }
+    }
+    if root.overflows: Rectangle {
+        x: root.horizontal ? 0 : root.width - ScrollStyle.reach;
+        y: root.horizontal ? root.height - ScrollStyle.reach : 0;
+        width: root.horizontal ? root.width : ScrollStyle.reach;
+        height: root.horizontal ? ScrollStyle.reach : root.height;
+        background: ScrollStyle.track;
+        opacity: root.wide ? 1 : 0;
+        animate opacity { duration: ScrollStyle.fade; }
+    }
+    if root.overflows: Rectangle {
+        x: root.horizontal ? root.along : root.width - ScrollStyle.inset - root.thick;
+        y: root.horizontal ? root.height - ScrollStyle.inset - root.thick : root.along;
+        width: root.horizontal ? root.span : root.thick;
+        height: root.horizontal ? root.thick : root.span;
+        border-radius: root.thick / 2;
+        background: Colour.knob;
+        opacity: root.lit ? 1 : 0;
+        animate opacity { duration: ScrollStyle.fade; }
+    }
+    // AppKit's default press: on the knob it grabs it, on the track it pages toward the pointer and
+    // repeats while held; with Option it jumps to the spot and grabs the knob by its middle.
+    strip := TouchArea {
+        x: root.horizontal ? 0 : root.width - ScrollStyle.reach;
+        y: root.horizontal ? root.height - ScrollStyle.reach : 0;
+        width: root.horizontal ? root.width : ScrollStyle.reach;
+        height: root.horizontal ? ScrollStyle.reach : root.height;
+        enabled: root.overflows && root.visible;
+        pointer-event(event) => {
+            root.pointer = root.horizontal ? self.mouse-x : self.mouse-y;
+            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                if (event.modifiers.alt) {
+                    root.grip = root.span / 2;
+                    root.dragging = true;
+                    root.seek(root.pointer - root.grip);
+                } else if (root.pointer >= root.along && root.pointer <= root.along + root.span) {
+                    root.grip = root.pointer - root.along;
+                    root.dragging = true;
+                    root.stir();
+                } else {
+                    root.repeating = false;
+                    root.paging = root.pointer < root.along ? -1 : 1;
+                    root.step();
+                }
+            } else if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                root.dragging = false;
+                root.paging = 0;
+            }
+        }
+        moved => {
+            root.pointer = root.horizontal ? self.mouse-x : self.mouse-y;
+            if (root.dragging) {
+                root.seek(root.pointer - root.grip);
+            }
+        }
+    }
+}
+
+// Scrolled by the wheel, the trackpad and its knob, never by a drag of the content: drag is the
+// parameters' and the image's. `content-height` must be set: aliasing it drops the Flickable's default.
+export component Scroller {
+    // Sideways, as the preset deck's roll.
+    in property <bool> horizontal;
+    // `.scrollIndicators(.never)`: the deck's fade stands in for the knob.
+    in property <bool> knob: true;
+    in-out property <length> content-x <=> flick.content-x;
+    in-out property <length> content-y <=> flick.content-y;
+    in-out property <length> content-height <=> flick.content-height;
+    // Read only when sideways, so a row wider than a vertical surface never slides it.
+    in-out property <length> content-width;
+    out property <length> visible-width <=> flick.width;
+    out property <length> visible-height <=> flick.height;
+    out property <bool> overflows: bar.overflows;
+    out property <bool> lit: root.knob && bar.lit;
+    // Fills its parent outside a layout, as the Flickable it wraps; in one, the content's size.
+    preferred-width: 100%;
+    preferred-height: 100%;
+    // Its hover only lights the knob: every press and drag off the knob's strip reaches the content.
+    hover := TouchArea {
+        flick := Flickable {
+            mouse-drag-pan-enabled: false;
+            content-width: root.horizontal ? root.content-width : self.width;
+            flicked => {
+                if (root.knob) {
+                    bar.stir();
+                }
+            }
+            @children
+        }
+    }
+    bar := ScrollKnob {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        visible: root.knob;
+        horizontal: root.horizontal;
+        page: root.horizontal ? flick.width : flick.height;
+        whole: root.horizontal ? flick.content-width : flick.content-height;
+        offset: root.horizontal ? -flick.content-x : -flick.content-y;
+        hovered: hover.has-hover;
+        across: root.horizontal ? hover.mouse-y : hover.mouse-x;
+        dragged(to) => {
+            if (root.horizontal) {
+                flick.content-x = -to;
+            } else {
+                flick.content-y = -to;
+            }
+        }
+    }
+}
+
+// The same surface whose rows are made only while they show: Slint virtualises a `for` placed
+// directly in an element named `ListView` that carries the content and visible lengths.
+export component ListView inherits Scroller { }
+
+// `medal` lays the gallery's marks, its medal bottom-left and its seal a `Space.s` in; `apart` Prepare
+// the Roll's, the apart dot top-right and every seal an `xs` in.
+export enum TileMarks { medal, apart }
+
+// A gallery cell, or a frame of Prepare the Roll (`RollFrameCell` is built on `GalleryView.tile`):
+// the picture in its well, its marks, the RGB seal, the selection's ring, a caption when given.
+export component TileView inherits Rectangle {
+    in property <image> picture;
+    in property <string> caption;
+    in property <bool> selected;
+    in property <int> medal;
+    // A missing original: its picture alone greyed (by the caller) and faded, its ground and
+    // marks whole, its state's disc in the corner; `note` says where it was, under the pointer.
+    in property <bool> missing;
+    in property <Reach> away: Reach.missing;
+    in property <string> note;
+    in property <bool> hovered;
+    // A frame left out of the roll fades whole, its marks with it.
+    in property <bool> left-out;
+    in property <bool> rgb;
+    // A triplet's pass gone: the seal says which, in the destructive foil, in place of RGB.
+    in property <string> gone-pass;
+    // A RAW+JPEG pair's JPEG behind its RAW, by its extension (`+JPG`), where no seal stands.
+    in property <string> companion;
+    in property <length> picture-height;
+    in property <TileMarks> marks: TileMarks.medal;
+    // A frame kept out of the measure, its dot in the corner.
+    in property <bool> apart;
+    // A frame the measure flags: its ring destructive; ringed outside, it rings unselected under its seal.
+    in property <bool> flagged;
+    in property <RingPlacement> ring: RingPlacement.inset;
+    // A frame's corners round by a clip; the gallery's are painted in `behind`, a rounded clip drawing
+    // each tile to a layer.
+    in property <bool> rounded;
+    in property <Ground> behind: Ground.canvas;
+    callback clicked();
+    property <bool> frame: root.marks == TileMarks.apart;
+    property <length> inset: root.frame ? Space.xs : TileStyle.badge-inset;
+    property <bool> outset: root.ring == RingPlacement.outset;
+    height: root.caption == "" ? root.picture-height : root.picture-height + TileStyle.caption-gap + TileStyle.caption;
+    changed hovered => { Tips.hover(root.hovered, root.note, root.absolute-position.x, root.absolute-position.y + root.picture-height); }
+    Picture {
+        y: 0;
+        height: root.picture-height;
+        ground: Ground.well;
+        source: root.picture;
+        rounded: root.rounded;
+        radius: Radius.card;
+        picture-opacity: root.missing ? State.disabled : 1;
+        opacity: root.left-out ? State.disabled : 1;
+        // `TileLayers`: the medal's centre level with the seal's.
+        if !root.frame && root.medal > 0: Medal {
+            x: root.inset;
+            y: parent.height - root.inset - (BadgeStyle.seal-height + self.height) / 2;
+            rank: root.medal;
+        }
+        if root.frame && root.apart: Dot {
+            x: parent.width - root.inset - self.width;
+            y: root.inset;
+            size: TileStyle.apart;
+            ink: Colour.caution;
+        }
+        if root.rgb || root.gone-pass != "": Badge {
+            x: parent.width - self.width - root.inset;
+            y: parent.height - self.height - root.inset;
+            tone: BadgeTone.seal;
+            metal: root.gone-pass != "" ? Metal.red : Metal.holographic;
+            text: root.gone-pass != "" ? root.gone-pass : @tr("RGB");
+        }
+        if root.companion != "" && !root.rgb && root.gone-pass == "": Badge {
+            x: parent.width - self.width - root.inset;
+            y: parent.height - self.height - root.inset;
+            text: root.companion;
+        }
+        if root.missing: Rectangle {
+            x: parent.width - self.width - root.inset;
+            y: root.inset;
+            width: TileStyle.away;
+            height: TileStyle.away;
+            border-radius: self.width / 2;
+            background: Colour.overlay;
+            Icon {
+                width: TileStyle.away-glyph;
+                height: TileStyle.away-glyph;
+                source: Reaches.glyph(root.away);
+                tone: Tone.on-fill;
+            }
+        }
+        if root.outset && root.flagged: Badge {
+            x: root.inset;
+            y: root.inset;
+            tone: BadgeTone.seal;
+            metal: Metal.red;
+            text: @tr("FLAGGED");
+        }
+        if !root.rounded: CardCorners {
+            width: parent.width;
+            height: parent.height;
+            r: Radius.card;
+            ground: Tones.ground(root.behind);
+        }
+        if root.selected && !root.outset: SelectionRing {
+            tone: root.flagged ? SelectionTone.destructive : SelectionTone.selected;
+        }
+    }
+    // Outside the picture's clip.
+    if root.outset && (root.selected || root.flagged): SelectionRing {
+        y: 0;
+        height: root.picture-height;
+        placement: RingPlacement.outset;
+        tone: root.flagged ? SelectionTone.destructive : SelectionTone.selected;
+    }
+    if root.caption != "": Label {
+        y: root.picture-height + TileStyle.caption-gap;
+        height: TileStyle.caption;
+        width: parent.width;
+        role: TextRole.caption;
+        tone: root.selected ? Tone.primary : Tone.secondary;
+        text: root.caption;
+        centred: true;
+        overflow: elide;
+    }
+    if root.frame: TouchArea { clicked => { root.clicked(); } }
+}
+
+// A group's heading over its tiles, its roll's folder before its name, typed over while renamed;
+// `pinned`, it stays at the top of the gallery on the canvas, inset as the tiles are.
+export component TileHeading inherits Rectangle {
+    in property <string> title;
+    in property <string> caption;
+    in property <bool> renaming;
+    in property <string> draft;
+    in property <bool> pinned;
+    callback edited(string);
+    callback committed(string);
+    callback cancelled();
+    height: TileStyle.heading;
+    background: root.pinned ? Colour.canvas : Colour.canvas.transparentize(1);
+    HorizontalLayout {
+        x: root.pinned ? Space.l : 0px;
+        width: parent.width - (root.pinned ? 2 * Space.l : 0px);
+        if !root.renaming && root.caption != "": Label { role: TextRole.title; tone: Tone.secondary; text: root.caption + " / "; overflow: elide; }
+        if !root.renaming: Label { role: TextRole.title; text: root.title; overflow: elide; }
+        if !root.renaming: Rectangle { horizontal-stretch: 1; }
+        if root.renaming: RenameField {
+            horizontal-stretch: 1;
+            role: TextRole.title;
+            outdent: true;
+            text: root.draft;
+            placeholder: @tr("Roll name");
+            edited(t) => { root.edited(t); }
+            committed(t) => { root.committed(t); }
+            cancelled => { root.cancelled(); }
+        }
+    }
+}
+

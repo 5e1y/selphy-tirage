@@ -1,0 +1,13 @@
+[package]
+name = "oni-keycap"
+description = "Le capuchon d'ONI, copie de crates/oni-keycap sans oni-hack"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+[dependencies]
+tiny-skia = { version = "0.11", default-features = false, features = ["std"] }
+
+[lib]
+doctest = false
