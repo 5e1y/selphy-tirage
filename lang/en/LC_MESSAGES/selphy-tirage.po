@@ -1,0 +1,435 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: selphy-tirage\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+# Les textes de ui/*.slint : la clé est le texte français tel qu'il est écrit dans @tr().
+msgid "Recherche de l'imprimante…"
+msgstr "Looking for the printer…"
+
+msgid "Imprimer calibré"
+msgstr "Print calibrated"
+
+msgid "Modifier ce calibrage"
+msgstr "Edit this calibration"
+
+msgid "Nouveau calibrage"
+msgstr "New calibration"
+
+msgid "Clique encore pour effacer ces réglages"
+msgstr "Click again to clear these settings"
+
+msgid "Remettre à zéro"
+msgstr "Reset"
+
+msgid "Étape {} sur 5"
+msgstr "Step {} of 5"
+
+msgid "Ton calibrage"
+msgstr "Your calibration"
+
+msgid "Ne touche pas à la feuille tant qu'elle n'est pas sortie : elle passe quatre fois."
+msgstr "Don't touch the sheet until it's fully out: it goes through four times."
+
+msgid "Arrêt après cette feuille…"
+msgstr "Stopping after this sheet…"
+
+msgid "Arrêter après cette feuille"
+msgstr "Stop after this sheet"
+
+msgid "ex. −1"
+msgstr "e.g. −1"
+
+msgid "Haut"
+msgstr "Top"
+
+msgid "Gauche"
+msgstr "Left"
+
+msgid "en mm"
+msgstr "in mm"
+
+msgid "Droite"
+msgstr "Right"
+
+msgid "Bas"
+msgstr "Bottom"
+
+msgid "Cyan ou rouge"
+msgstr "Cyan or red"
+
+msgid "Magenta ou vert"
+msgstr "Magenta or green"
+
+msgid "Jaune ou bleu"
+msgstr "Yellow or blue"
+
+msgid "« {} »"
+msgstr "“{}”"
+
+msgid "Ce nom est imprimé sur ses mires : il ne change plus."
+msgstr "This name is printed on its test charts: it can no longer change."
+
+msgid "Nomme ce calibrage"
+msgstr "Name this calibration"
+
+msgid "Il sera imprimé sur la mire, pour la retrouver parmi les autres : il ne changera plus."
+msgstr "It will be printed on the test chart, so you can tell it from the others: it can't be changed later."
+
+msgid "Nom du calibrage"
+msgstr "Calibration name"
+
+msgid "Imprime la mire"
+msgstr "Print the test chart"
+
+msgid "La feuille montrera ce que ton imprimante fait vraiment : où tombe l'image, et comment sortent les gris."
+msgstr "The sheet will show what your printer really does: where the image lands, and how the grays come out."
+
+msgid "Vérifie que la cartouche Postcard est en place. Une feuille, environ une minute."
+msgstr "Make sure the Postcard cartridge is in place. One sheet, about a minute."
+
+msgid "Imprime-la avec la finition que tu utiliseras ensuite : un autre grain change le rendu."
+msgstr "Print it with the finish you'll use afterwards: a different texture changes the result."
+
+msgid "Régler la finition de l'imprimante"
+msgstr "Set the printer's finish"
+
+msgid "Mesure les bords"
+msgstr "Measure the edges"
+
+msgid "Prends le tirage. Sur chaque règle, suis le trait qui tombe sur le bord du papier jusqu'à son chiffre, et tape-le. Un petit trait vaut un demi-millimètre : à cette précision, c'est très bien."
+msgstr "Take the print. On each ruler, follow the line that falls on the edge of the paper down to its number, and type it. A short line is half a millimeter: that's precise enough."
+
+msgid "Le bord tombe sur le trait −1 : tape −1."
+msgstr "The edge falls on the −1 line: type −1."
+
+msgid "Le bord tombe sur le petit trait entre −1 et 0 : tape −0,5."
+msgstr "The edge falls on the short line between −1 and 0: type −0.5."
+
+msgid "Ajuster à la main"
+msgstr "Adjust by hand"
+
+msgid "Vers la gauche ou la droite"
+msgstr "Left or right"
+
+msgid "Vers le haut ou le bas"
+msgstr "Up or down"
+
+msgid "Reproduis à l'écran ce que tu vois sur ton papier."
+msgstr "Match on screen what you see on your paper."
+
+msgid "Défauts compris : si ton papier tire au vert, l'écran doit tirer au vert. Ne cherche pas à corriger toi-même, c'est l'app qui compense ensuite."
+msgstr "Flaws included: if your paper leans green, the screen should lean green. Don't try to correct it yourself: the app compensates afterwards."
+
+msgid "Couleurs, {} sur 5"
+msgstr "Colors, {} of 5"
+
+msgid "Luminosité"
+msgstr "Brightness"
+
+msgid "Clairs"
+msgstr "Lights"
+
+msgid "Moyens"
+msgstr "Midtones"
+
+msgid "Foncés"
+msgstr "Darks"
+
+msgid "Noir"
+msgstr "Black"
+
+msgid "Copie ton papier à l'écran"
+msgstr "Copy your paper on screen"
+
+msgid "Ton papier est-il plus sombre ou plus clair que l'écran ?"
+msgstr "Is your paper darker or lighter than the screen?"
+
+msgid "Pose ta première feuille à côté de l'écran, à la lumière du jour ou sous une lampe blanche. Compare la clarté, pas la teinte : la teinte vient ensuite."
+msgstr "Put your first sheet next to the screen, in daylight or under a white lamp. Compare lightness, not tint: tint comes next."
+
+msgid "Plus sombre ? Tire vers la gauche. Plus clair ? Vers la droite. Arrête-toi quand l'écran a la même clarté que le papier."
+msgstr "Darker? Drag to the left. Lighter? To the right. Stop when the screen is as light as the paper."
+
+msgid "Même clarté ? « Suivant » suffit."
+msgstr "Same lightness? Just click “Next”."
+
+msgid "Les clairs de ton papier tirent vers quelle couleur ?"
+msgstr "Which color do the lights on your paper lean toward?"
+
+msgid "Les gris moyens de ton papier tirent vers quelle couleur ?"
+msgstr "Which color do the mid grays on your paper lean toward?"
+
+msgid "Les foncés de ton papier tirent vers quelle couleur ?"
+msgstr "Which color do the darks on your paper lean toward?"
+
+msgid "Regarde surtout les cases {} de la mire. Pousse le curseur du côté de cette couleur : l'écran la prend aussi."
+msgstr "Look mainly at patches {} on the test chart. Push the slider toward that color: the screen takes it on too."
+
+msgid "Violet : un peu de magenta et de bleu. Orange : rouge et jaune. Olive : jaune et un peu de vert."
+msgstr "Purple: a little magenta and blue. Orange: red and yellow. Olive: yellow and a little green."
+
+msgid "Pas de teinte ici ? « Suivant » suffit."
+msgstr "No tint here? Just click “Next”."
+
+msgid "Le carré noir de ton papier tire vers quelle couleur ?"
+msgstr "Which color does the black square on your paper lean toward?"
+
+msgid "Le plus dur à juger. Une petite correction suffit ; passe si tu ne vois pas de teinte."
+msgstr "The hardest one to judge. A small correction is enough; skip it if you see no tint."
+
+msgid "Pas besoin de perfection : quand c'est proche à un mètre, c'est bon."
+msgstr "No need for perfection: if it looks close from a meter away, it's good."
+
+msgid "Réglage gris par gris"
+msgstr "Adjust gray by gray"
+
+msgid "Pour une case qui reste à part : clique-la, ⇧ clic pour en prendre plusieurs."
+msgstr "For a patch that stands out: click it, ⇧-click to pick several."
+
+msgid "Sur le papier, {} tire vers :"
+msgstr "On paper, {} leans toward:"
+
+msgid "Voir la courbe"
+msgstr "Show the curve"
+
+msgid "Vérifie"
+msgstr "Check"
+
+msgid "Imprime la mire avec tes réglages : cette fois, elle sort recalée et corrigée. Une feuille, environ une minute."
+msgstr "Print the test chart with your settings: this time it comes out realigned and corrected. One sheet, about a minute."
+
+msgid "Ta mire de vérification est sortie."
+msgstr "Your check chart has printed."
+
+msgid "Tiens la feuille à côté de l'écran. Les gris doivent paraître neutres. Une légère teinte peut rester dans le noir."
+msgstr "Hold the sheet next to the screen. The grays should look neutral. A slight tint may remain in the black."
+
+msgid "Règles loin de 0 ? Revoir les bords"
+msgstr "Rulers far from 0? Redo the edges"
+
+msgid "Elle ressemble à l'écran ?"
+msgstr "Does it match the screen?"
+
+msgid "Retour"
+msgstr "Back"
+
+msgid "Suivant"
+msgstr "Next"
+
+msgid "Impression…"
+msgstr "Printing…"
+
+msgid "Imprimer la mire"
+msgstr "Print the test chart"
+
+msgid "Je l'ai déjà"
+msgstr "I have it"
+
+msgid "Imprimer la vérification"
+msgstr "Print the check chart"
+
+msgid "Passer"
+msgstr "Skip"
+
+msgid "C'est bon"
+msgstr "Looks good"
+
+msgid "Ajuster encore"
+msgstr "Adjust further"
+
+msgid "Imprimer mes photos"
+msgstr "Print my photos"
+
+msgid "Commencer"
+msgstr "Start"
+
+msgid "Refaire le calibrage"
+msgstr "Redo the calibration"
+
+msgid "À toutes les images"
+msgstr "To all images"
+
+msgid "Ajoute une photo pour imprimer."
+msgstr "Add a photo to print."
+
+msgid "{} La feuille sort en hauteur : ta photo y est tournée, c'est normal."
+msgstr "{} The sheet comes out in portrait: your photo is rotated on it, that's normal."
+
+msgid "C'est imprimé."
+msgstr "Printed"
+
+msgid "Photo suivante"
+msgstr "Next photo"
+
+msgid "Elle ne ressemble pas à l'écran ? Calibre ton imprimante : environ 5 minutes et 2 feuilles."
+msgstr "Doesn't it match the screen? Calibrate your printer: about 5 minutes and 2 sheets."
+
+msgid "Calibrer mon imprimante"
+msgstr "Calibrate my printer"
+
+msgid "Impression"
+msgstr "Printing"
+
+msgid "Calibrage"
+msgstr "Calibration"
+
+msgid "Cadrage"
+msgstr "Framing"
+
+msgid "Remplir la feuille : la photo couvre tout, ses bords sont coupés. Photo entière : rien n'est coupé, le fond reste visible si les proportions diffèrent de la feuille."
+msgstr "Fill the sheet: the photo covers everything, its edges are cropped. Whole photo: nothing is cropped, and the background shows if the proportions differ from the sheet's."
+
+msgid "Remplir la feuille"
+msgstr "Fill the sheet"
+
+msgid "Photo entière"
+msgstr "Whole photo"
+
+msgid "Marges"
+msgstr "Margins"
+
+msgid "À 0, la photo va jusqu'aux bords et déborde de {} mm : aucun liseré. En négatif, elle déborde davantage. Pour un seul côté, écris dans sa bulle sur l'aperçu, dont le filet marque le bord du papier."
+msgstr "At 0, the photo reaches the edges and bleeds {} mm past them: no white border. Below 0, it bleeds further. For a single side, type in its bubble on the preview, where the thin line marks the edge of the paper."
+
+msgid "Les quatre côtés"
+msgstr "All four sides"
+
+msgid "Fond"
+msgstr "Background"
+
+msgid "La couleur de la feuille autour de la photo : dans les marges, et là où la photo entière ne la remplit pas."
+msgstr "The color of the sheet around the photo: in the margins, and wherever the whole photo doesn't fill it."
+
+msgid "Fond blanc"
+msgstr "White background"
+
+msgid "Fond noir"
+msgstr "Black background"
+
+msgid "Finition"
+msgstr "Finish"
+
+msgid "Brillant, ou un grain qui rend le tirage moins brillant : cela se règle sur l'écran de l'imprimante, qui revient sur Brillant à chaque allumage. Le guide montre où."
+msgstr "Glossy, or a texture that makes the print less shiny: it's set on the printer's screen, which goes back to Glossy every time it's turned on. The guide shows where."
+
+msgid "Régler la finition"
+msgstr "Set the finish"
+
+msgid "Fermer"
+msgstr "Close"
+
+msgid "Glisse tes photos ici, ou clique pour choisir"
+msgstr "Drop your photos here, or click to choose"
+
+msgid "JPEG, HEIC, TIFF, PNG ou RAW"
+msgstr "JPEG, HEIC, TIFF, PNG or RAW"
+
+msgid "Mise à jour en cours…"
+msgstr "Updating…"
+
+msgid "Mettre à jour vers la {}"
+msgstr "Update to {}"
+
+msgid "Calibrer"
+msgstr "Calibrate"
+
+msgid "Imprimer"
+msgstr "Print"
+
+msgid "Aperçu sans calibrage"
+msgstr "Preview without calibration"
+
+msgid "Montre ton image telle qu'elle sortirait sans calibrage. Le tirage ne change pas : pour imprimer sans, choisis « Non calibré » dans le menu."
+msgstr "Shows your image as it would print without calibration. The print doesn't change: to print without it, choose “Uncalibrated” in the menu."
+
+msgid "Imprimer avec le réglage type"
+msgstr "Print with the standard setting"
+
+msgid "Commence par installer les pilotes."
+msgstr "Start by installing the drivers."
+
+msgid "Branche d'abord l'imprimante, ou continue sans."
+msgstr "Connect the printer first, or continue without it."
+
+msgid "Imprime sur ta Canon SELPHY, de la CP800 à la CP1500, et tes tirages ressembleront à tes photos."
+msgstr "Print on your Canon SELPHY, from the CP800 to the CP1500, and your prints will look like your photos."
+
+msgid "Pilotes installés"
+msgstr "Drivers installed"
+
+msgid "Installe les pilotes"
+msgstr "Install the drivers"
+
+msgid "Deux logiciels libres, Gutenprint et selphy_print, font le lien entre ton Mac et l'imprimante. L'app les télécharge et les range toute seule : quelques secondes, sans mot de passe, et rien d'autre à installer."
+msgstr "Two free programs, Gutenprint and selphy_print, link your Mac to the printer. The app downloads and sets them up on its own: a few seconds, no password, and nothing else to install."
+
+msgid "Installer"
+msgstr "Install"
+
+msgid "Imprimante branchée"
+msgstr "Printer connected"
+
+msgid "Branche l'imprimante"
+msgstr "Connect the printer"
+
+msgid "Un câble USB, de ce Mac à l'imprimante, et l'imprimante allumée. Cette étape se coche toute seule. Si rien ne bouge, rebranche le câble des deux côtés et rallume-la."
+msgstr "A USB cable from this Mac to the printer, and the printer switched on. This step checks itself off. If nothing happens, reconnect the cable at both ends and turn the printer back on."
+
+msgid "Continuer sans"
+msgstr "Continue without"
+
+msgid "Calibre"
+msgstr "Calibrate"
+
+msgid "Chaque imprimante décale l'image et teinte les gris à sa façon. Tu imprimes une mire, tu reproduis à l'écran ce que tu vois sur le papier, et l'app compense. Environ 5 minutes et 2 feuilles."
+msgstr "Every printer shifts the image and tints the grays in its own way. You print a test chart, match on screen what you see on the paper, and the app compensates. About 5 minutes and 2 sheets."
+
+msgid "Passer, imprimer tout de suite"
+msgstr "Skip, print right away"
+
+msgid "Surface brillante, sans grain."
+msgstr "Shiny surface, no texture."
+
+msgid "Un léger grain, un peu rugueux."
+msgstr "A light, slightly rough texture."
+
+msgid "Un grain fin."
+msgstr "A fine texture."
+
+msgid "Un quadrillage fin."
+msgstr "A fine grid."
+
+msgid "Finition de l'imprimante"
+msgstr "Printer finish"
+
+msgid "Brillant ou grain : ça se règle sur l'écran de l'imprimante, pas dans l'app. Voici où."
+msgstr "Glossy or textured: it's set on the printer's screen, not in the app. Here's where."
+
+msgid "Écran de l'imprimante"
+msgstr "Printer screen"
+
+msgid "Destination"
+msgstr "Destination"
+
+msgid "Déplace-toi avec les flèches, entre avec OK."
+msgstr "Move with the arrows, enter with OK."
+
+msgid "Les finitions"
+msgstr "Finishes"
+
+msgid "Remise sur {} à chaque extinction."
+msgstr "Back to {} every time it's turned off."
+
+msgid "Règle la finition après avoir allumé l'imprimante, avant d'imprimer, et imprime ta mire avec celle que tu utiliseras ensuite."
+msgstr "Set the finish after turning the printer on, before printing, and print your test chart with the one you'll use afterwards."
+
+msgid "Elle peut s'éteindre seule après cinq minutes : désactive {}."
+msgstr "It can turn itself off after five minutes: disable {}."
+
+msgid "Supprimer"
+msgstr "Delete"

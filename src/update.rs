@@ -9,6 +9,7 @@ use std::time::Duration;
 
 use slint::ComponentHandle;
 
+use crate::i18n::{tr, trf};
 use crate::{MainWindow, Ui, drivers};
 
 const FEED: &str = "https://api.github.com/repos/5e1y/selphy-tirage/releases/latest";
@@ -34,7 +35,7 @@ pub fn feed_forced() -> bool {
 
 fn fetch(url: &str) -> Result<Vec<u8>, String> {
     let done = Command::new("/usr/bin/curl").args(["-fsSL", "--max-time", "20", "-H", "Accept: application/vnd.github+json", "-A", "selphy-tirage", url]).output().map_err(|e| e.to_string())?;
-    if done.status.success() { Ok(done.stdout) } else { Err(format!("Téléchargement impossible : {url}")) }
+    if done.status.success() { Ok(done.stdout) } else { Err(trf("Téléchargement impossible : {}", &[&url])) }
 }
 
 /// « 1.10.0 » est plus récent que « 1.9.2 » : on compare des nombres, pas des textes.
@@ -57,8 +58,8 @@ fn latest() -> Option<Release> {
 }
 
 fn run(program: &str, args: &[&std::ffi::OsStr]) -> Result<String, String> {
-    let done = Command::new(program).args(args).output().map_err(|e| format!("{program} : {e}"))?;
-    if done.status.success() { Ok(String::from_utf8_lossy(&done.stdout).trim().to_string()) } else { Err(format!("{program} a échoué : {}", String::from_utf8_lossy(&done.stderr).trim())) }
+    let done = Command::new(program).args(args).output().map_err(|e| trf("{} : {}", &[&program, &e]))?;
+    if done.status.success() { Ok(String::from_utf8_lossy(&done.stdout).trim().to_string()) } else { Err(trf("{} a échoué : {}", &[&program, &String::from_utf8_lossy(&done.stderr).trim()])) }
 }
 
 /// Le développeur qui a signé une app, s'il y en a un : une signature locale n'en nomme aucun.
@@ -72,39 +73,39 @@ fn team(bundle: &Path) -> Option<String> {
 /// L'archive vérifiée, puis l'échange des deux apps, qui se défait si le second geste échoue.
 fn install(release: &Release) -> Result<PathBuf, String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let bundle = exe.ancestors().find(|p| p.extension().is_some_and(|e| e == "app")).map(Path::to_path_buf).ok_or("L'app ne tourne pas depuis un paquet .app.")?;
+    let bundle = exe.ancestors().find(|p| p.extension().is_some_and(|e| e == "app")).map(Path::to_path_buf).ok_or_else(|| tr("L'app ne tourne pas depuis un paquet .app."))?;
     if bundle.to_string_lossy().contains("/AppTranslocation/") {
-        return Err("macOS fait tourner l'app depuis un dossier temporaire : glisse-la dans Applications, relance-la, puis réessaie.".into());
+        return Err(tr("macOS fait tourner l'app depuis un dossier temporaire : glisse-la dans Applications, relance-la, puis réessaie."));
     }
-    let work = bundle.parent().ok_or("Dossier de l'app introuvable.")?.join(format!(".selphy-maj-{}", std::process::id()));
-    std::fs::create_dir(&work).map_err(|_| "Ce dossier n'est pas modifiable : glisse l'app dans Applications, ou mets-la à jour depuis GitHub.".to_string())?;
+    let work = bundle.parent().ok_or_else(|| tr("Dossier de l'app introuvable."))?.join(format!(".selphy-maj-{}", std::process::id()));
+    std::fs::create_dir(&work).map_err(|_| tr("Ce dossier n'est pas modifiable : glisse l'app dans Applications, ou mets-la à jour depuis GitHub."))?;
     let outcome = (|| -> Result<(), String> {
         let archive = work.join("archive.zip");
         std::fs::write(&archive, fetch(&release.archive)?).map_err(|e| e.to_string())?;
         let digest = String::from_utf8_lossy(&fetch(&release.digest)?).split_whitespace().next().unwrap_or("").to_lowercase();
         if digest.is_empty() || drivers::sha256(&archive)? != digest {
-            return Err("L'archive téléchargée ne correspond pas à son empreinte : rien n'a été changé.".into());
+            return Err(tr("L'archive téléchargée ne correspond pas à son empreinte : rien n'a été changé."));
         }
         let unpacked = work.join("new");
         run("/usr/bin/ditto", &["-x".as_ref(), "-k".as_ref(), archive.as_os_str(), unpacked.as_os_str()])?;
-        let fresh = std::fs::read_dir(&unpacked).map_err(|e| e.to_string())?.flatten().map(|e| e.path()).find(|p| p.extension().is_some_and(|e| e == "app")).ok_or("Pas d'app dans l'archive.")?;
+        let fresh = std::fs::read_dir(&unpacked).map_err(|e| e.to_string())?.flatten().map(|e| e.path()).find(|p| p.extension().is_some_and(|e| e == "app")).ok_or_else(|| tr("Pas d'app dans l'archive."))?;
         let plist = fresh.join("Contents/Info.plist");
         let read = |key: &str| run("/usr/bin/plutil", &["-extract".as_ref(), key.as_ref(), "raw".as_ref(), plist.as_os_str()]);
         if read("CFBundleIdentifier")? != BUNDLE_ID || read("CFBundleShortVersionString")? != release.version {
-            return Err("L'archive ne contient pas la bonne app : rien n'a été changé.".into());
+            return Err(tr("L'archive ne contient pas la bonne app : rien n'a été changé."));
         }
         run("/usr/bin/codesign", &["--verify".as_ref(), "--deep".as_ref(), "--strict".as_ref(), fresh.as_os_str()])?;
         // Une app signée par un développeur n'est remplacée que par une app du même développeur.
         if let Some(mine) = team(&bundle)
             && team(&fresh).as_deref() != Some(mine.as_str())
         {
-            return Err("L'archive n'est pas signée par le même développeur : rien n'a été changé.".into());
+            return Err(tr("L'archive n'est pas signée par le même développeur : rien n'a été changé."));
         }
         let old = work.join("old.app");
-        std::fs::rename(&bundle, &old).map_err(|e| format!("Remplacement impossible : {e}"))?;
+        std::fs::rename(&bundle, &old).map_err(|e| trf("Remplacement impossible : {}", &[&e]))?;
         if let Err(e) = std::fs::rename(&fresh, &bundle) {
             let _ = std::fs::rename(&old, &bundle);
-            return Err(format!("Remplacement impossible : {e}"));
+            return Err(trf("Remplacement impossible : {}", &[&e]));
         }
         Ok(())
     })();
@@ -144,7 +145,7 @@ pub fn watch(window: &MainWindow, busy: Arc<AtomicBool>) {
         let ui = window.global::<Ui>();
         let Some(release) = found.lock().expect("version").clone() else { return };
         if busy.load(Ordering::SeqCst) {
-            ui.set_message("Un tirage est en cours : la mise à jour attendra qu'il soit sorti.".into());
+            ui.set_message(tr("Un tirage est en cours : la mise à jour attendra qu'il soit sorti.").into());
             return;
         }
         ui.set_updating(true);
@@ -161,7 +162,7 @@ pub fn watch(window: &MainWindow, busy: Arc<AtomicBool>) {
                     Err(why) => {
                         let ui = window.global::<Ui>();
                         ui.set_updating(false);
-                        ui.set_message(format!("La mise à jour n'a pas abouti. {why}").into());
+                        ui.set_message(trf("La mise à jour n'a pas abouti. {}", &[&why]).into());
                     }
                 }
             });

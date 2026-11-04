@@ -1,6 +1,6 @@
 [package]
 name = "selphy-tirage"
-version = "0.2.3"
+version = "0.3.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
 publish = false
@@ -23,6 +23,7 @@ core-foundation = "0.10"
 core-graphics = "0.24"
 foreign-types = "0.5"
 objc2 = "0.6"
+sys-locale = "0.3"
 
 [build-dependencies]
 slint-build = "=1.18.1"

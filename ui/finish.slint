@@ -1,0 +1,688 @@
+// Le guide de la finition : où la régler sur l'imprimante, joué en une boucle sur une réplique de son écran et de ses touches.
+// La finition est un réglage de l'imprimante, qui revient sur Glossy à chaque extinction (guide Canon de la CP1300, p. 39) :
+// l'app ne peut ni la lire ni la changer, elle montre où aller. Les mots des menus viennent des guides EN et FR de Canon.
+import { Colour, Space, Radius, Label, Icon, Icons, TextRole, Tone, Tabs, ButtonStyle, Keycap, Outward, Divider } from "ds/ds.slint";
+
+// Le grain d'une finition, en petit : 0 Glossy, 1 à 3 les motifs de Canon (grain léger, grain fin, quadrillage fin).
+component Texture inherits Rectangle {
+    in property <int> kind;
+    in property <length> side: 28px;
+    property <length> u: root.side / 28;
+    width: root.side;
+    height: root.side;
+    border-radius: root.side * 0.22;
+    clip: true;
+    background: @linear-gradient(160deg, #f7f7f9 0%, #d2d2d9 100%);
+    // Glossy : lisse, un reflet en travers.
+    if root.kind == 0: Rectangle {
+        Rectangle { x: 4 * root.u; y: -4 * root.u; width: 6 * root.u; height: 40 * root.u; background: #ffffffd9; transform-rotation: 45deg; }
+        Rectangle { x: 14 * root.u; y: -4 * root.u; width: 2 * root.u; height: 40 * root.u; background: #ffffffb3; transform-rotation: 45deg; }
+    }
+    // Pattern 1 : un léger grain, irrégulier.
+    if root.kind == 1: Rectangle {
+        for d in [{ x: 9.9, y: 6.0 }, { x: 17.5, y: 4.2 }, { x: 14.8, y: 10.9 }, { x: 3.8, y: 14.2 }, { x: 4.1, y: 4.6 }, { x: 12.3, y: 21.5 }, { x: 16.9, y: 24.3 }, { x: 25.0, y: 3.6 }, { x: 22.2, y: 9.2 }, { x: 18.1, y: 12.3 }, { x: 9.7, y: 16.0 }, { x: 20.8, y: 18.6 }, { x: 3.4, y: 17.9 }, { x: 21.8, y: 24.2 }, { x: 13.4, y: 17.8 }, { x: 5.5, y: 8.2 }, { x: 8.9, y: 12.1 }, { x: 24.4, y: 18.4 }, { x: 3.1, y: 22.6 }, { x: 6.3, y: 20.3 }, { x: 24.5, y: 12.8 }, { x: 7.6, y: 24.4 }]: Rectangle {
+            x: d.x * root.u - 1.3 * root.u;
+            y: d.y * root.u - 1.3 * root.u;
+            width: 2.6 * root.u;
+            height: 2.6 * root.u;
+            border-radius: self.width / 2;
+            background: #6c6c76;
+        }
+    }
+    // Pattern 2 : un grain fin, en quinconce.
+    if root.kind == 2: Rectangle {
+        for k in 56: Rectangle {
+            x: (2 + 4 * mod(k, 7) + 2 * mod(floor(k / 7), 2)) * root.u - 0.8 * root.u;
+            y: (2 + 3.5 * floor(k / 7)) * root.u - 0.8 * root.u;
+            width: 1.6 * root.u;
+            height: 1.6 * root.u;
+            border-radius: self.width / 2;
+            background: #7a7a85;
+        }
+    }
+    // Pattern 3 : un quadrillage fin.
+    if root.kind == 3: Rectangle {
+        for k in 6: Rectangle { y: (4 + 4 * k) * root.u - 0.5 * root.u; width: 28 * root.u; height: root.u; background: #868691; }
+        for k in 6: Rectangle { x: (4 + 4 * k) * root.u - 0.5 * root.u; width: root.u; height: 28 * root.u; background: #868691; }
+    }
+}
+
+// Une touche de l'imprimante, rejouée : elle s'enfonce et bleuit quand le geste la presse.
+component PadKey inherits Rectangle {
+    in property <string> word;
+    in property <image> icon;
+    in property <angle> turn;
+    in property <bool> power;
+    in property <bool> down;
+    in property <length> w: 32px;
+    in property <length> h: 32px;
+    width: root.w;
+    height: root.h;
+    property <float> depth: root.down ? 1 : 0;
+    animate depth {
+        duration: root.down ? 90ms : 170ms;
+        easing: ease-out;
+    }
+    Keycap {
+        width: parent.width;
+        height: parent.height;
+        factor: 0.42;
+        // Bleue tant qu'elle n'est pas remontée : elle ne reprend sa couleur qu'une fois relevée.
+        albedo: root.depth > 0.06 ? Colour.accent : ButtonStyle.cap;
+        depth: root.depth;
+        HorizontalLayout {
+            alignment: center;
+            VerticalLayout {
+                alignment: center;
+                if root.word != "": Label {
+                    text: root.word;
+                    font-size: 9px;
+                    font-weight: 700;
+                    letter-spacing: 0.5px;
+                    ink: root.down ? Colour.ink-on-fill : Colour.ink;
+                }
+                if root.icon.width > 0: Icon {
+                    source: root.icon;
+                    width: 14px;
+                    height: 14px;
+                    transform-rotation: root.turn;
+                    ink: root.down ? Colour.ink-on-fill : Colour.ink-secondary;
+                }
+                if root.power: Path {
+                    width: 14px;
+                    height: 14px;
+                    viewbox-width: 24;
+                    viewbox-height: 24;
+                    commands: "M 12 3.5 L 12 11.5 M 7 6.4 A 8 8 0 1 0 17 6.4";
+                    stroke: root.down ? Colour.ink-on-fill : Colour.ink-secondary;
+                    stroke-width: 2px;
+                    stroke-line-cap: round;
+                    fill: transparent;
+                }
+            }
+        }
+    }
+}
+
+// L'écran de l'imprimante, redessiné dans les couleurs de l'app. `face` : 0 l'accueil, 1 Setup, 2 les réglages d'impression ;
+// les trois restent posés l'une sur l'autre, et celle qui n'est pas la bonne s'efface.
+component Lcd inherits Rectangle {
+    in property <int> face;
+    // La case de l'accueil où se trouve le curseur.
+    in property <int> tile;
+    // La finition affichée : 0 Glossy, 1 à 3 les motifs.
+    in property <int> finish;
+    in property <bool> lit: true;
+    // OK vient de frapper : la sélection s'allume.
+    in property <bool> pulse;
+    // La flèche qui presse sur la valeur : 3 gauche, 4 droite.
+    in property <int> arrow;
+    in property <bool> fr;
+    property <length> u: self.width / 100;
+    property <length> pad: 4 * root.u;
+    property <length> gap: 2.4 * root.u;
+    property <length> tw: (100 * root.u - 2 * root.pad - 2 * root.gap) / 3;
+    property <length> th: (75 * root.u - 2 * root.pad - root.gap) / 2;
+    property <[string]> home: root.fr
+        ? ["Sélection & impression", "+ options impression", "Impression aléatoire", "Photo Identité", "Paramètres Wi-Fi", "Configuration"]
+        : ["Select & Print", "More print options", "Shuffle print", "ID Photo", "Wi-Fi settings", "Setup"];
+    property <[image]> glyphs: [Icons.gallery, Icons.list, Icons.reset, Icons.single, Icons.phone, Icons.settings];
+    property <[string]> setup: root.fr
+        ? ["Réglages impr.", "Réglage imprimante", "Tout réinitialiser"]
+        : ["Print settings", "Printer Setup", "Reset all to default"];
+    property <[string]> settings: root.fr
+        ? ["Aspect", "Bordures", "Mise en forme"]
+        : ["Print Finish", "Borders", "Page Layout"];
+    property <[string]> finishes: root.fr
+        ? ["Brillant", "Finition 1", "Finition 2", "Finition 3"]
+        : ["Glossy", "Pattern 1", "Pattern 2", "Pattern 3"];
+    height: self.width * 0.75;
+    background: #1c1c1e;
+    border-radius: Radius.card;
+    border-width: 1px;
+    border-color: #3a3a3c;
+    clip: true;
+    screen := Rectangle {
+        opacity: root.lit ? 1 : 0;
+        animate opacity {
+            duration: 320ms;
+            easing: ease-in-out;
+        }
+        // L'accueil : six cases, trois par ligne.
+        Rectangle {
+            opacity: root.face == 0 ? 1 : 0;
+            animate opacity {
+                duration: 240ms;
+                easing: ease-in-out;
+            }
+            for name[i] in root.home: Rectangle {
+                x: root.pad + mod(i, 3) * (root.tw + root.gap);
+                y: root.pad + floor(i / 3) * (root.th + root.gap);
+                width: root.tw;
+                height: root.th;
+                border-radius: 2.6 * root.u;
+                background: #2c2c2e;
+                if i != 4: Icon {
+                    source: root.glyphs[i];
+                    x: (parent.width - self.width) / 2;
+                    y: root.th * 0.17;
+                    width: 8.5 * root.u;
+                    height: 8.5 * root.u;
+                    ink: i == root.tile ? #ffffff : #c7c7cc;
+                }
+                if i == 4: Path {
+                    x: (parent.width - self.width) / 2;
+                    y: root.th * 0.17;
+                    width: 8.5 * root.u;
+                    height: 8.5 * root.u;
+                    viewbox-width: 24;
+                    viewbox-height: 24;
+                    commands: "M 3 9.5 A 13 13 0 0 1 21 9.5 M 6.2 13 A 8.5 8.5 0 0 1 17.8 13 M 9.4 16.4 A 4 4 0 0 1 14.6 16.4 M 11.4 20.2 L 12.6 20.2";
+                    stroke: i == root.tile ? #ffffff : #c7c7cc;
+                    stroke-width: 1.6px;
+                    stroke-line-cap: round;
+                    fill: transparent;
+                }
+                Label {
+                    x: root.u;
+                    y: root.th * 0.58;
+                    width: parent.width - 2 * root.u;
+                    height: root.th * 0.36;
+                    text: name;
+                    font-size: 3.2 * root.u;
+                    wrap: word-wrap;
+                    centred: true;
+                    vertical-alignment: top;
+                    ink: i == root.tile ? #ffffff : #aeaeb2;
+                }
+            }
+            Rectangle {
+                x: root.pad + mod(root.tile, 3) * (root.tw + root.gap);
+                y: root.pad + floor(root.tile / 3) * (root.th + root.gap);
+                width: root.tw;
+                height: root.th;
+                border-radius: 2.6 * root.u;
+                border-width: 2px;
+                border-color: Colour.accent;
+                background: root.pulse ? #0071e38c : #0071e33a;
+                animate x {
+                    duration: 230ms;
+                    easing: ease-in-out;
+                }
+                animate y {
+                    duration: 230ms;
+                    easing: ease-in-out;
+                }
+                animate background {
+                    duration: 120ms;
+                }
+            }
+        }
+        // Setup : trois lignes, la première choisie.
+        Rectangle {
+            opacity: root.face == 1 ? 1 : 0;
+            animate opacity {
+                duration: 240ms;
+                easing: ease-in-out;
+            }
+            Label {
+                y: 3 * root.u;
+                width: parent.width;
+                height: 6 * root.u;
+                text: root.fr ? "Configuration" : "Setup";
+                font-size: 3.6 * root.u;
+                centred: true;
+                ink: #98989d;
+            }
+            for row[i] in root.setup: Rectangle {
+                x: root.pad;
+                y: 12 * root.u + i * 16.4 * root.u;
+                width: 100 * root.u - 2 * root.pad;
+                height: 14 * root.u;
+                border-radius: 2.4 * root.u;
+                background: #2c2c2e;
+                Label {
+                    x: 4 * root.u;
+                    width: parent.width - 8 * root.u;
+                    height: parent.height;
+                    text: row;
+                    font-size: 3.8 * root.u;
+                    ink: i == 0 ? #ffffff : #aeaeb2;
+                }
+            }
+            Rectangle {
+                x: root.pad;
+                y: 12 * root.u;
+                width: 100 * root.u - 2 * root.pad;
+                height: 14 * root.u;
+                border-radius: 2.4 * root.u;
+                border-width: 2px;
+                border-color: Colour.accent;
+                background: root.pulse ? #0071e38c : #0071e33a;
+                animate background {
+                    duration: 120ms;
+                }
+            }
+        }
+        // Les réglages d'impression : la finition d'abord, sa valeur entre deux flèches.
+        Rectangle {
+            opacity: root.face == 2 ? 1 : 0;
+            animate opacity {
+                duration: 240ms;
+                easing: ease-in-out;
+            }
+            Label {
+                y: 3 * root.u;
+                width: parent.width;
+                height: 6 * root.u;
+                text: root.fr ? "Réglages impr." : "Change Settings";
+                font-size: 3.6 * root.u;
+                centred: true;
+                ink: #98989d;
+            }
+            for row[i] in root.settings: Rectangle {
+                x: root.pad;
+                y: 12 * root.u + i * 17 * root.u;
+                width: 100 * root.u - 2 * root.pad;
+                height: 15 * root.u;
+                border-radius: 2.4 * root.u;
+                background: #2c2c2e;
+                opacity: i == 2 ? 0.45 : 1;
+                Label {
+                    x: 4 * root.u;
+                    width: 34 * root.u;
+                    height: parent.height;
+                    text: row;
+                    font-size: 3.8 * root.u;
+                    ink: i == 0 ? #ffffff : #aeaeb2;
+                }
+                if i == 1: Label {
+                    x: parent.width - 4 * root.u - self.width;
+                    width: 34 * root.u;
+                    height: parent.height;
+                    text: root.fr ? "Sans marge" : "Borderless";
+                    font-size: 3.8 * root.u;
+                    horizontal-alignment: right;
+                    ink: #aeaeb2;
+                }
+                if i == 2: Label {
+                    x: parent.width - 4 * root.u - self.width;
+                    width: 34 * root.u;
+                    height: parent.height;
+                    text: root.fr ? "1 im." : "1-up";
+                    font-size: 3.8 * root.u;
+                    horizontal-alignment: right;
+                    ink: #aeaeb2;
+                }
+            }
+            // La valeur de la finition : sa texture, son nom, et les deux flèches qui la changent.
+            Rectangle {
+                x: 100 * root.u - root.pad - 3 * root.u - self.width;
+                y: 12 * root.u + 2 * root.u;
+                width: 50 * root.u;
+                height: 11 * root.u;
+                border-radius: 2 * root.u;
+                background: root.arrow != 0 ? #0071e366 : #121214;
+                animate background {
+                    duration: 110ms;
+                }
+                HorizontalLayout {
+                    padding-left: root.u;
+                    padding-right: root.u;
+                    spacing: 1.2 * root.u;
+                    VerticalLayout {
+                        alignment: center;
+                        Icon { source: Icons.chevron-right; transform-rotation: 180deg; width: 3.8 * root.u; height: 3.8 * root.u; ink: root.arrow == 3 ? #ffffff : #8e8e93; }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Texture { kind: root.finish; side: 6.4 * root.u; }
+                    }
+                    Label {
+                        text: root.finishes[root.finish];
+                        font-size: 3.6 * root.u;
+                        font-weight: 600;
+                        ink: #ffffff;
+                        horizontal-stretch: 1;
+                        overflow: elide;
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Icon { source: Icons.chevron-right; width: 3.8 * root.u; height: 3.8 * root.u; ink: root.arrow == 4 ? #ffffff : #8e8e93; }
+                    }
+                }
+            }
+            Rectangle {
+                x: root.pad;
+                y: 12 * root.u;
+                width: 100 * root.u - 2 * root.pad;
+                height: 15 * root.u;
+                border-radius: 2.4 * root.u;
+                border-width: 2px;
+                border-color: Colour.accent;
+                background: #0071e32e;
+            }
+        }
+    }
+}
+
+// L'imprimante : son écran, puis ses touches, dont celle qu'on presse est la seule à s'enfoncer.
+// `pressed` : 0 aucune, 1 haut, 2 bas, 3 gauche, 4 droite, 5 OK, 6 BACK, 7 HOME, 8 la touche d'allumage.
+component PrinterScene inherits Rectangle {
+    in property <int> face;
+    in property <int> tile;
+    in property <int> finish;
+    in property <bool> lit;
+    in property <int> pressed;
+    in property <bool> fr;
+    width: 368px;
+    height: 403px;
+    background: Colour.canvas;
+    border-radius: Radius.card + 4px;
+    Lcd {
+        x: 14px;
+        y: 14px;
+        width: 340px;
+        face: root.face;
+        tile: root.tile;
+        finish: root.finish;
+        lit: root.lit;
+        pulse: root.pressed == 5;
+        arrow: root.pressed == 3 || root.pressed == 4 ? root.pressed : 0;
+        fr: root.fr;
+    }
+    // Allumage, HOME et BACK : trois touches larges, l'une sous l'autre.
+    PadKey { x: 14px; y: 285px; w: 64px; h: 28px; power: true; down: root.pressed == 8; }
+    PadKey { x: 14px; y: 319px; w: 64px; h: 28px; word: "HOME"; down: root.pressed == 7; }
+    PadKey { x: 14px; y: 353px; w: 64px; h: 28px; word: "BACK"; down: root.pressed == 6; }
+    // La croix : haut, bas, gauche, droite, et OK au centre.
+    PadKey { x: 250px; y: 285px; icon: Icons.chevron-right; turn: 270deg; down: root.pressed == 1; }
+    PadKey { x: 214px; y: 321px; icon: Icons.chevron-right; turn: 180deg; down: root.pressed == 3; }
+    PadKey { x: 250px; y: 321px; word: "OK"; down: root.pressed == 5; }
+    PadKey { x: 286px; y: 321px; icon: Icons.chevron-right; down: root.pressed == 4; }
+    PadKey { x: 250px; y: 357px; icon: Icons.chevron-down; down: root.pressed == 2; }
+}
+
+// Fermer : une croix, qui s'allume sous la main.
+component CloseMark inherits Rectangle {
+    callback clicked();
+    width: 32px;
+    height: 32px;
+    border-radius: 16px;
+    background: area.has-hover ? Colour.hover : transparent;
+    accessible-role: button;
+    accessible-label: @tr("Fermer");
+    animate background {
+        duration: 120ms;
+    }
+    Path {
+        x: 10px;
+        y: 10px;
+        width: 12px;
+        height: 12px;
+        viewbox-width: 12;
+        viewbox-height: 12;
+        commands: "M 1 1 L 11 11 M 11 1 L 1 11";
+        stroke: area.has-hover ? Colour.ink : Colour.ink-secondary;
+        stroke-width: 1.6px;
+        stroke-line-cap: round;
+        fill: transparent;
+    }
+    area := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// La destination sur l'imprimante, en fil d'Ariane : les mots de ses menus, le dernier cerclé.
+component Crumbs inherits HorizontalLayout {
+    in property <[string]> names;
+    spacing: Space.xs;
+    alignment: start;
+    for n[i] in root.names: HorizontalLayout {
+        spacing: Space.xs;
+        Rectangle {
+            height: 26px;
+            width: crumb.preferred-width + 2 * Space.s;
+            border-radius: self.height / 2;
+            background: i == root.names.length - 1 ? #0071e31f : transparent;
+            border-width: 1px;
+            border-color: i == root.names.length - 1 ? Colour.accent : Colour.separator;
+            crumb := Label {
+                x: Space.s;
+                height: parent.height;
+                text: n;
+                font-weight: i == root.names.length - 1 ? 600 : 400;
+            }
+        }
+        if i < root.names.length - 1: VerticalLayout {
+            alignment: center;
+            Icon { source: Icons.chevron-right; width: 12px; height: 12px; tone: Tone.tertiary; }
+        }
+    }
+}
+
+// Un motif de finition : son grain, le nom qu'il porte au menu de l'imprimante, son équivalent courant, et ce que Canon en dit.
+// Celui que l'écran de l'imprimante montre est cerclé.
+component FinishRow inherits Rectangle {
+    in property <int> kind;
+    in property <string> name;
+    in property <string> family;
+    in property <string> note;
+    in property <bool> current;
+    height: 42px;
+    border-radius: Radius.badge;
+    background: root.current ? #0071e314 : transparent;
+    border-width: 1px;
+    border-color: root.current ? Colour.accent : transparent;
+    animate background {
+        duration: 180ms;
+    }
+    animate border-color {
+        duration: 180ms;
+    }
+    HorizontalLayout {
+        padding-left: Space.xs;
+        padding-right: Space.s;
+        spacing: Space.s;
+        VerticalLayout {
+            alignment: center;
+            Texture { kind: root.kind; side: 28px; }
+        }
+        VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                spacing: Space.xs;
+                alignment: start;
+                Label { text: root.name; font-weight: 600; }
+                if root.family != "": VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        height: 16px;
+                        width: family-name.preferred-width + 2 * Space.xs;
+                        border-radius: 8px;
+                        background: #0000000d;
+                        family-name := Label {
+                            width: parent.width;
+                            height: parent.height;
+                            text: root.family;
+                            role: TextRole.caption;
+                            tone: Tone.secondary;
+                            centred: true;
+                        }
+                    }
+                }
+            }
+            Label { text: root.note; role: TextRole.caption; tone: Tone.secondary; }
+        }
+    }
+}
+
+// La modale : l'imprimante à gauche, rejouée en boucle, et à droite la destination, les finitions et l'alerte.
+export component FinishGuide inherits Rectangle {
+    callback closed();
+    // La langue de l'app : l'écran de l'imprimante la suit.
+    in property <bool> fr;
+    // Un tic tous les 150 ms, quatre par temps : l'écran et les touches ne sont que des fonctions du temps.
+    // La boucle : Accueil, Setup, Print settings, les quatre finitions, l'extinction, et l'écran qui se rallume sur Glossy.
+    property <int> tick;
+    property <int> b: clamp(floor(root.tick / 4), 0, 22);
+    property <int> key: [0, 2, 4, 4, 5, 0, 5, 0, 4, 0, 4, 0, 4, 0, 8, 0, 0, 8, 0, 0, 0, 0, 0][root.b];
+    // La touche est au fond la première moitié du temps ; l'allumage se tient tout le temps.
+    property <int> pressed: mod(root.tick, 4) < 2 || root.key == 8 ? root.key : 0;
+    property <int> tile: [0, 3, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 0][root.b];
+    property <int> face: [0, 0, 0, 0, 0, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0][root.b];
+    property <int> finish: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 3, 3, 3, 3, 0, 0, 0, 0, 0][root.b];
+    // L'écran s'éteint pendant l'extinction qu'on rejoue, et entre deux boucles.
+    property <int> screen: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0][root.b];
+    // Les mots de l'imprimante, dans la langue de l'app.
+    property <string> t-setup: root.fr ? "Configuration" : "Setup";
+    property <string> t-settings: root.fr ? "Réglages impr." : "Print settings";
+    property <string> t-finish: root.fr ? "Aspect" : "Print Finish";
+    property <string> t-glossy: root.fr ? "Brillant" : "Glossy";
+    property <[string]> names: root.fr ? ["Brillant", "Finition 1", "Finition 2", "Finition 3"] : ["Glossy", "Pattern 1", "Pattern 2", "Pattern 3"];
+    // Les noms courants des trois motifs, dans l'ordre du menu.
+    property <[string]> families: ["", "Semi-gloss", "Satin", "Matte"];
+    property <[string]> notes: [@tr("Surface brillante, sans grain."), @tr("Un léger grain, un peu rugueux."), @tr("Un grain fin."), @tr("Un quadrillage fin.")];
+    Timer {
+        interval: 150ms;
+        running: true;
+        triggered => {
+            root.tick += 1;
+            if (root.tick >= 23 * 4) { root.tick = 0; }
+        }
+    }
+    // Le clavier : Échap ferme.
+    FocusScope {
+        width: 0px;
+        height: 0px;
+        init => { self.focus(); }
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.closed();
+                return accept;
+            }
+            reject
+        }
+    }
+    // Le voile : un clic dessus ferme.
+    Rectangle {
+        background: Colour.scrim;
+        TouchArea { clicked => { root.closed(); } }
+    }
+    Outward {
+        fill: Colour.ground;
+        radius: Radius.card + 4px;
+        width: min(900px, root.width - 48px);
+        // La carte a la hauteur de son contenu : aucune bande vide entre l'en-tête et le trait.
+        height: min(content.preferred-height, root.height - 40px);
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        // Un clic sur la carte ne ferme rien.
+        TouchArea { }
+        content := VerticalLayout {
+            spacing: 0px;
+            HorizontalLayout {
+                padding: Space.l;
+                padding-bottom: Space.m;
+                spacing: Space.m;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: Space.xxs;
+                    alignment: start;
+                    Label { text: @tr("Finition de l'imprimante"); role: TextRole.title; font-family: "Enriqueta"; }
+                    Label { text: @tr("Brillant ou grain : ça se règle sur l'écran de l'imprimante, pas dans l'app. Voici où."); tone: Tone.secondary; overflow: elide; }
+                }
+                VerticalLayout {
+                    alignment: start;
+                    CloseMark { clicked => { root.closed(); } }
+                }
+            }
+            // Les traits vont d'un bord de la carte à l'autre : celui-ci la traverse, celui du milieu descend jusqu'à son pied.
+            Divider { }
+            HorizontalLayout {
+                vertical-stretch: 1;
+                // L'imprimante, rejouée en boucle.
+                VerticalLayout {
+                    width: 368px + 2 * Space.l;
+                    padding: Space.l;
+                    spacing: Space.s;
+                    HorizontalLayout {
+                        height: 32px;
+                        VerticalLayout {
+                            alignment: center;
+                            Label { text: @tr("Écran de l'imprimante"); role: TextRole.section; }
+                        }
+                    }
+                    PrinterScene {
+                        face: root.face;
+                        tile: root.tile;
+                        finish: root.finish;
+                        lit: root.screen == 1;
+                        pressed: root.pressed;
+                        fr: root.fr;
+                    }
+                }
+                Divider { vertical: true; }
+                // La destination, les finitions, puis l'alerte : tout est posé, seul le motif que l'écran montre s'allume.
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    padding: Space.l;
+                    spacing: Space.s;
+                    HorizontalLayout {
+                        height: 32px;
+                        VerticalLayout {
+                            alignment: center;
+                            Label { text: @tr("Destination"); role: TextRole.section; }
+                        }
+                    }
+                    Crumbs { names: [root.t-setup, root.t-settings, root.t-finish]; }
+                    Label { text: @tr("Déplace-toi avec les flèches, entre avec OK."); role: TextRole.caption; tone: Tone.secondary; }
+                    Rectangle { height: Space.xs; }
+                    Label { text: @tr("Les finitions"); role: TextRole.section; }
+                    VerticalLayout {
+                        spacing: Space.xxs;
+                        for n[i] in root.names: FinishRow {
+                            kind: i;
+                            name: n;
+                            family: root.families[i];
+                            note: root.notes[i];
+                            current: root.face == 2 && i == root.finish;
+                        }
+                    }
+                    Rectangle { vertical-stretch: 1; }
+                    // L'alerte, petite et orange : un titre, puis deux phrases à la même taille.
+                    Rectangle {
+                        background: Colour.warning-soft;
+                        border-radius: Radius.badge;
+                        HorizontalLayout {
+                            padding: Space.s;
+                            spacing: Space.s;
+                            VerticalLayout {
+                                alignment: start;
+                                Icon { source: Icons.warning; width: 14px; height: 14px; ink: Colour.warning; }
+                            }
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: Space.xxs;
+                                Label { text: @tr("Remise sur {} à chaque extinction.", root.t-glossy); font-weight: 600; wrap: word-wrap; ink: Colour.ink-on-warning; }
+                                Label {
+                                    text: @tr("Règle la finition après avoir allumé l'imprimante, avant d'imprimer, et imprime ta mire avec celle que tu utiliseras ensuite.");
+                                    role: TextRole.caption;
+                                    wrap: word-wrap;
+                                    ink: Colour.ink-on-warning;
+                                }
+                                Label {
+                                    text: @tr("Elle peut s'éteindre seule après cinq minutes : désactive {}.", root.fr ? "« Extinction auto » dans « Réglage imprimante »" : "“Auto Power Down” in “Printer Setup”");
+                                    role: TextRole.caption;
+                                    wrap: word-wrap;
+                                    ink: Colour.ink-on-warning;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,3 +1,8 @@
 fn main() {
-    slint_build::compile("ui/app.slint").expect("ui/app.slint compile");
+    // Le français est la langue des sources ; les autres langues sont des catalogues gettext dans lang/<langue>/LC_MESSAGES/selphy-tirage.po.
+    let config = slint_build::CompilerConfiguration::new()
+        .with_bundled_translations("lang")
+        .with_default_translation_context(slint_build::DefaultTranslationContext::None);
+    slint_build::compile_with_config("ui/app.slint", config).expect("ui/app.slint compile");
+    println!("cargo:rerun-if-changed=lang");
 }

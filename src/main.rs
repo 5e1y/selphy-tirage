@@ -2,6 +2,7 @@
 
 mod drivers;
 mod engine;
+mod i18n;
 mod loader;
 mod mire;
 mod tools;
@@ -20,6 +21,7 @@ use slint::winit_030::winit::event::WindowEvent;
 use slint::{ComponentHandle, Image, Model, Rgb8Pixel, SharedPixelBuffer, SharedString, VecModel};
 
 use engine::{APPLY_BACKGROUND, APPLY_FILL, APPLY_MARGINS, APPLY_PRESET, MarginSet, PATCHES, Page, Preset, Rgb, Settings, patch_level, patch_name};
+use i18n::{tr, trf};
 use worker::{Item, Job, Mode};
 
 slint::include_modules!();
@@ -93,6 +95,24 @@ struct PhotoCustom {
     black: Option<bool>,
 }
 
+/// Une phrase gardée le temps qu'on la lise : elle se redit à chaque affichage, dans la langue du moment, chiffres compris.
+#[derive(Clone, Default)]
+pub struct Said(Option<Rc<dyn Fn() -> String>>);
+
+impl Said {
+    pub fn new(words: impl Fn() -> String + 'static) -> Said {
+        Said(Some(Rc::new(words)))
+    }
+
+    pub fn text(&self) -> SharedString {
+        self.0.as_ref().map_or_else(SharedString::new, |words| words().into())
+    }
+
+    pub fn clear(&mut self) {
+        self.0 = None;
+    }
+}
+
 struct App {
     window: slint::Weak<MainWindow>,
     settings: Settings,
@@ -114,7 +134,7 @@ struct App {
     /// La mire calibrée est sortie : le dernier temps peut demander si elle convient.
     verified: bool,
     /// La phrase de confirmation en tête du temps suivant.
-    wizard_note: String,
+    wizard_note: Said,
     /// Cette phrase confirme ce qui vient d'arriver ; sinon elle prévient.
     wizard_note_ok: bool,
     /// L'assistant vient de finir : le résumé est son écran de fin.
@@ -128,12 +148,12 @@ struct App {
     check_passed: bool,
     /// Les bords tels que tapés : ils ne s'appliquent que complets et cohérents.
     reading_text: [String; 4],
-    reading_result: String,
+    reading_result: Said,
     reading_bad: bool,
     /// La photo déposée en cours de route, le temps de le dire.
-    pending_note: String,
+    pending_note: Said,
     /// Ce qui vient d'arriver à un calibrage (suppression).
-    preset_event: String,
+    preset_event: Said,
     /// La bienvenue ne réclame plus l'imprimante.
     printer_skipped: bool,
     /// Ce que montre l'aperçu : 0 sans calibration, 1 avec. L'assistant la fixe seul ; à l'étape Imprimer, c'est la case de l'en-tête, qui ne change pas le tirage.
@@ -161,15 +181,31 @@ fn load_settings() -> Settings {
     std::fs::read(settings_path()).ok().and_then(|bytes| serde_json::from_slice::<Settings>(&bytes).ok()).unwrap_or_default().normalised()
 }
 
-/// Un nombre à la française, sans zéro inutile : « −0,5 », « +1,25 ».
-fn french(value: f64, decimals: usize, sign: bool) -> String {
+/// Un nombre dans la langue de l'app, sans zéro inutile : « −0,5 », « +1,25 » en français, « −0.5 », « +1.25 » en anglais.
+fn number(value: f64, decimals: usize, sign: bool) -> String {
     let value = if value.abs() < 0.5 * 10f64.powi(-(decimals as i32)) { 0.0 } else { value };
     let mut text = format!("{value:.decimals$}");
     if text.contains('.') {
         text = text.trim_end_matches('0').trim_end_matches('.').to_string();
     }
-    let text = text.replace('.', ",").replace('-', "−");
+    let text = i18n::decimal(&text.replace('.', ",")).replace('-', "−");
     if sign && value > 0.0 { format!("+{text}") } else { text }
+}
+
+thread_local! {
+    /// Les feuilles sorties de la dernière impression, et combien il y en avait : la phrase de fin se redit dans la langue choisie.
+    static LAST_PRINT: std::cell::Cell<Option<(usize, usize)>> = const { std::cell::Cell::new(None) };
+}
+
+/// La phrase de fin d'une impression qui a abouti, ou qu'on a arrêtée.
+fn done_words(done: usize, total: usize) -> String {
+    if total == 1 {
+        tr("Ta feuille est sortie. Dépose d'autres photos quand tu veux.")
+    } else if done == total {
+        trf("Tes {} feuilles sont sorties.", &[&total])
+    } else {
+        trf("Arrêté : {} feuilles sur {} sont sorties.", &[&done, &total])
+    }
 }
 
 impl App {
@@ -261,7 +297,7 @@ impl App {
             // La mire du temps 1 reste nue, pour mesurer ; la vérification porte le décalage, pour le prouver.
             let checking = self.wizard >= wizard::CHECK;
             let offset = if checking { (self.settings.offset_x, self.settings.offset_y) } else { (0.0, 0.0) };
-            return Some(Item::Mire(offset, self.settings.active_preset().name.clone()));
+            return Some(Item::Mire(offset, self.settings.active_preset().shown_name()));
         }
         self.photos.get(self.selected).map(|p| Item::Photo(p.clone()))
     }
@@ -337,7 +373,7 @@ impl App {
         let real = s.active_preset();
         ui.set_step(if self.calibrating { 0 } else { 1 });
         ui.set_view_raw(self.view_mode() == Mode::Raw);
-        ui.set_preset_name(real.name.clone().into());
+        ui.set_preset_name(real.shown_name().into());
         ui.set_preset_locked(real.locked);
         ui.set_preset_own(real.is_own());
         ui.set_on_starter(real.starter);
@@ -346,32 +382,33 @@ impl App {
         let active = self.working();
         ui.set_stops(-active.stops as f32);
         // L'assistant ne règle que les calibrages de l'utilisateur ; son écran d'état n'en règle aucun.
-        let rows: Vec<MenuRow> = s.presets.iter().map(|p| MenuRow { text: p.name.as_str().into(), enabled: !self.calibrating || self.wizard == wizard::RECAP || p.is_own(), removable: p.is_own() }).collect();
+        let rows: Vec<MenuRow> = s.presets.iter().map(|p| MenuRow { text: p.shown_name().into(), enabled: !self.calibrating || self.wizard == wizard::RECAP || p.is_own(), removable: p.is_own() }).collect();
         if self.preset_rows.iter().ne(rows.iter().cloned()) {
             self.preset_rows.set_vec(rows);
         }
         let mm = |v: f64| -> SharedString {
             if v > 0.0 {
-                format!("{} mm", french(v, 1, false)).into()
+                format!("{} mm", number(v, 1, false)).into()
             } else {
-                format!("Fond perdu {} mm", french(-engine::margin_inset(v), 1, false)).into()
+                trf("Fond perdu {} mm", &[&number(-engine::margin_inset(v), 1, false)]).into()
             }
         };
-        ui.set_text_border(if s.per_side { "Par côté".into() } else { mm(s.border) });
-        let typed = |v: f64| -> SharedString { french(v, 1, false).into() };
+        ui.set_text_border(if s.per_side { tr("Par côté").into() } else { mm(s.border) });
+        ui.set_text_bleed(number(engine::SAFETY_BLEED_MM, 1, false).into());
+        let typed = |v: f64| -> SharedString { number(v, 1, false).into() };
         ui.set_text_top(typed(margins[0]));
         ui.set_text_right(typed(margins[1]));
         ui.set_text_bottom(typed(margins[2]));
         ui.set_text_left(typed(margins[3]));
-        ui.set_text_x(format!("{} mm", french(s.offset_x, 2, true)).into());
-        ui.set_text_y(format!("{} mm", french(s.offset_y, 2, true)).into());
+        ui.set_text_x(format!("{} mm", number(s.offset_x, 2, true)).into());
+        ui.set_text_y(format!("{} mm", number(s.offset_y, 2, true)).into());
         ui.set_text_stops(brightness_words(-active.stops).into());
-        ui.set_text_stops_note(if active.stops == 0.0 { "1 diaph, c'est deux fois plus ou moins de lumière.".into() } else { format!("{} diaph. 1 diaph, c'est deux fois plus ou moins de lumière.", french(-active.stops, 2, true)).into() });
+        ui.set_text_stops_note(if active.stops == 0.0 { tr("1 diaph, c'est deux fois plus ou moins de lumière.").into() } else { trf("{} diaph. 1 diaph, c'est deux fois plus ou moins de lumière.", &[&number(-active.stops, 2, true)]).into() });
         let model = active.model();
         let drift = model.drift[self.anchor];
-        ui.set_text_r(tint_words(drift[0], "cyan", "rouge").into());
-        ui.set_text_g(tint_words(drift[1], "magenta", "vert").into());
-        ui.set_text_b(tint_words(drift[2], "jaune", "bleu").into());
+        ui.set_text_r(tint_words(drift[0], &tr("cyan"), &tr("rouge")).into());
+        ui.set_text_g(tint_words(drift[1], &tr("magenta"), &tr("vert")).into());
+        ui.set_text_b(tint_words(drift[2], &tr("jaune"), &tr("bleu")).into());
 
         // La grille montre ce que l'imprimante sort de chaque gris : c'est elle qu'on compare au papier.
         let lut = model.printer;
@@ -386,7 +423,7 @@ impl App {
             self.patches.set_row_data(i, cell);
         }
         let title = match (self.picked.first(), self.picked.last()) {
-            (Some(a), Some(b)) if a != b => format!("{} à {}", patch_name(*a), b * 5),
+            (Some(a), Some(b)) if a != b => trf("{} à {}", &[&patch_name(*a), &(b * 5)]),
             (Some(a), _) => patch_name(*a),
             _ => String::new(),
         };
@@ -419,6 +456,9 @@ impl App {
                 }
             }
         }
+        if let Some((done, total)) = LAST_PRINT.get() {
+            ui.set_done_line(done_words(done, total).into());
+        }
         self.set_words();
         self.request_preview();
     }
@@ -447,9 +487,9 @@ impl App {
                 let text = match &item {
                     Item::Photo(path) if loader::is_dataless(path) && !worker::is_cached(path) => {
                         let size = std::fs::metadata(path).map_or(0, |m| m.len());
-                        format!("Téléchargement depuis iCloud ({} Mo)…", size / 1_000_000)
+                        trf("Téléchargement depuis iCloud ({} Mo)…", &[&(size / 1_000_000)])
                     }
-                    _ => "Chargement de l'image…".to_string(),
+                    _ => tr("Chargement de l'image…"),
                 };
                 ui.set_loading_text(text.into());
             }
@@ -496,8 +536,14 @@ impl App {
             self.selected = row;
             if self.welcome || self.calibrating {
                 self.pending_note = match self.photos.as_slice() {
-                    [one] => format!("{} est bien reçue : elle t'attend, tu la retrouveras à la fin.", one.file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned())),
-                    many => format!("{} photos bien reçues : elles t'attendent, tu les retrouveras à la fin.", many.len()),
+                    [one] => {
+                        let name = one.file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+                        Said::new(move || trf("{} est bien reçue : elle t'attend, tu la retrouveras à la fin.", &[&name]))
+                    }
+                    many => {
+                        let count = many.len();
+                        Said::new(move || trf("{} photos bien reçues : elles t'attendent, tu les retrouveras à la fin.", &[&count]))
+                    }
                 };
             }
             self.clear_done();
@@ -520,7 +566,6 @@ impl App {
             let (bx, by) = page.bleed_mm();
             ui.set_offset_x_max(((bx * 10.0).floor() / 10.0) as f32);
             ui.set_offset_y_max(((by * 10.0).floor() / 10.0) as f32);
-            ui.set_text_bleed(french(engine::SAFETY_BLEED_MM, 1, false).into());
         }
         self.page = Some(page);
         Ok(())
@@ -547,25 +592,25 @@ impl App {
 
 /// La luminosité en mots : la valeur du curseur, négative quand le papier sort plus sombre que l'écran d'origine.
 fn brightness_words(value: f64) -> String {
-    let side = if value < 0.0 { "sombre" } else { "clair" };
-    match value.abs() {
-        v if v < 0.04 => "Sans écart".to_string(),
-        v if v < 0.2 => format!("À peine plus {side}"),
-        v if v < 0.55 => format!("Un peu plus {side}"),
-        v if v < 1.05 => format!("Plus {side}"),
-        _ => format!("Bien plus {side}"),
-    }
+    let (darker, lighter) = match value.abs() {
+        v if v < 0.04 => return tr("Sans écart"),
+        v if v < 0.2 => (tr("À peine plus sombre"), tr("À peine plus clair")),
+        v if v < 0.55 => (tr("Un peu plus sombre"), tr("Un peu plus clair")),
+        v if v < 1.05 => (tr("Plus sombre"), tr("Plus clair")),
+        _ => (tr("Bien plus sombre"), tr("Bien plus clair")),
+    };
+    if value < 0.0 { darker } else { lighter }
 }
 
-/// L'écart d'un canal en mots, sur les 255 niveaux de l'image.
+/// L'écart d'un canal en mots, sur les 255 niveaux de l'image. `low` et `high` sont les couleurs dans la langue de l'app.
 fn tint_words(value: f64, low: &str, high: &str) -> String {
     let side = if value < 0.0 { low } else { high };
     match value.abs() {
-        v if v < 0.5 => "Neutre".to_string(),
-        v if v < 4.0 => format!("À peine {side}"),
-        v if v < 10.0 => format!("Légèrement {side}"),
+        v if v < 0.5 => tr("Neutre"),
+        v if v < 4.0 => trf("À peine {}", &[&side]),
+        v if v < 10.0 => trf("Légèrement {}", &[&side]),
         v if v < 20.0 => side[..1].to_uppercase() + &side[1..],
-        _ => format!("Très {side}"),
+        _ => trf("Très {}", &[&side]),
     }
 }
 
@@ -587,12 +632,13 @@ fn expand(paths: Vec<PathBuf>) -> Vec<PathBuf> {
     out
 }
 
-fn french_state(state: &str) -> String {
+/// Le modèle et ce qu'il fait, en mots. Un état que l'app ne connaît pas s'écrit tel que le backend le donne.
+fn state_line(name: &str, state: &str) -> String {
     match state {
-        "Idle" => "prête".into(),
-        "Printing YELLOW" | "Printing MAGENTA" | "Printing CYAN" | "Printing LAMINATE" | "Feeding Paper" | "Sending spool data" => "occupée".into(),
-        "Waiting for printer idle" | "Waiting for printer acknowledgement" => "occupée".into(),
-        other => other.to_string(),
+        "Idle" => trf("{} prête", &[&name]),
+        "Printing YELLOW" | "Printing MAGENTA" | "Printing CYAN" | "Printing LAMINATE" | "Feeding Paper" | "Sending spool data" => trf("{} occupée", &[&name]),
+        "Waiting for printer idle" | "Waiting for printer acknowledgement" => trf("{} occupée", &[&name]),
+        other => format!("{name} {other}"),
     }
 }
 
@@ -600,15 +646,15 @@ fn french_state(state: &str) -> String {
 fn print_words(state: &str) -> (String, f32) {
     match state {
         // Les deux familles de backend ne nomment pas leurs étapes pareil.
-        "Printing YELLOW" | "Sending YELLOW plane" => ("Le jaune…".into(), 0.25),
-        "Printing MAGENTA" | "Sending MAGENTA plane" => ("Le magenta…".into(), 0.5),
-        "Printing CYAN" | "Sending CYAN plane" => ("Le cyan…".into(), 0.75),
-        "Printing LAMINATE" | "Sending CP900 Footer" | "All data sent to printer!" => ("Le vernis…".into(), 1.0),
-        "Génération du spool" => ("Préparation de la feuille…".into(), -1.0),
-        "Sending spool data" => ("Envoi à l'imprimante…".into(), -1.0),
-        "Feeding Paper" => ("La feuille avance…".into(), -1.0),
-        "Waiting for printer idle" | "Waiting for printer acknowledgement" | "Idle" => ("L'imprimante se prépare…".into(), -1.0),
-        _ => ("L'imprimante travaille…".into(), -1.0),
+        "Printing YELLOW" | "Sending YELLOW plane" => (tr("Le jaune…"), 0.25),
+        "Printing MAGENTA" | "Sending MAGENTA plane" => (tr("Le magenta…"), 0.5),
+        "Printing CYAN" | "Sending CYAN plane" => (tr("Le cyan…"), 0.75),
+        "Printing LAMINATE" | "Sending CP900 Footer" | "All data sent to printer!" => (tr("Le vernis…"), 1.0),
+        "Génération du spool" => (tr("Préparation de la feuille…"), -1.0),
+        "Sending spool data" => (tr("Envoi à l'imprimante…"), -1.0),
+        "Feeding Paper" => (tr("La feuille avance…"), -1.0),
+        "Waiting for printer idle" | "Waiting for printer acknowledgement" | "Idle" => (tr("L'imprimante se prépare…"), -1.0),
+        _ => (tr("L'imprimante travaille…"), -1.0),
     }
 }
 
@@ -634,7 +680,7 @@ fn watch_printer(window: slint::Weak<MainWindow>, busy: std::sync::Arc<std::sync
                     let (line, warning) = describe_printer(found, status.as_ref());
                     ui.set_printer_line(line.into());
                     ui.set_printer_warning(warning.into());
-                    ui.set_printer_hint(if present { "" } else { "SELPHY non détectée. Branche-la en USB et allume-la : l'app la reconnaîtra toute seule." }.into());
+                    ui.set_printer_hint(if present { String::new() } else { tr("SELPHY non détectée. Branche-la en USB et allume-la : l'app la reconnaîtra toute seule.") }.into());
                     if let Some(model) = found {
                         ui.invoke_printer_found(model.name.into());
                     }
@@ -647,20 +693,20 @@ fn watch_printer(window: slint::Weak<MainWindow>, busy: std::sync::Arc<std::sync
 
 fn describe_printer(found: Option<&drivers::Model>, status: Option<&drivers::Status>) -> (String, String) {
     let Some(model) = found else {
-        return ("SELPHY non détectée".into(), String::new());
+        return (tr("SELPHY non détectée"), String::new());
     };
     let name = model.name;
-    let Some(status) = status else { return (format!("{name} branchée"), String::new()) };
-    let mut line = format!("{name} {}", french_state(&status.state));
-    if status.media == "P" {
-        line += ", cartouche Postcard";
-    } else if !status.media.is_empty() {
-        line += &format!(", cartouche {}", status.media);
-    }
+    let Some(status) = status else { return (trf("{} branchée", &[&name]), String::new()) };
+    let line = state_line(name, &status.state);
+    let line = match status.media.as_str() {
+        "" => line,
+        "P" => trf("{}, cartouche {}", &[&line, &"Postcard"]),
+        media => trf("{}, cartouche {}", &[&line, &media]),
+    };
     let warning = if !status.error.is_empty() && status.error != "None" {
-        format!("L'imprimante signale : {}", status.error)
+        trf("L'imprimante signale : {}", &[&status.error])
     } else if !status.media.is_empty() && status.media != "P" {
-        "Mets une cartouche Postcard (P) : c'est le seul format imprimé ici.".to_string()
+        tr("Mets une cartouche Postcard (P) : c'est le seul format imprimé ici.")
     } else {
         String::new()
     };
@@ -694,8 +740,12 @@ fn main() {
     let window = MainWindow::new().expect("fenêtre");
     let saved = load_settings();
     drivers::set_model(&saved.printer);
+    // La langue des réglages, sinon celle du système ; SELPHY_LANG=fr|en pour les essais.
+    let language = i18n::resolve(&std::env::var("SELPHY_LANG").unwrap_or_else(|_| saved.language.clone()));
+    i18n::apply(language);
     serve_keycaps(&window);
     let ui = window.global::<Ui>();
+    ui.set_language(language as i32);
 
     let patches = Rc::new(VecModel::from(vec![PatchCell::default(); PATCHES]));
     ui.set_patches(patches.clone().into());
@@ -721,7 +771,7 @@ fn main() {
         wizard: wizard::MIRE,
         colour_part: 0,
         verified: false,
-        wizard_note: String::new(),
+        wizard_note: Said::default(),
         wizard_note_ok: false,
         finished: false,
         new_from: None,
@@ -729,10 +779,10 @@ fn main() {
         parts_touched: [false; wizard::PARTS],
         check_passed: false,
         reading_text: Default::default(),
-        reading_result: String::new(),
+        reading_result: Said::default(),
         reading_bad: false,
-        pending_note: String::new(),
-        preset_event: String::new(),
+        pending_note: Said::default(),
+        preset_event: Said::default(),
         printer_skipped: false,
         view: 1,
         picked: BTreeSet::from([20]),
@@ -825,6 +875,27 @@ fn main() {
 fn wire(window: &MainWindow, app: &Rc<RefCell<App>>) {
     let ui = window.global::<Ui>();
 
+    // Le choix de la langue : tout ce qu'écrit l'app se redit dans la nouvelle, et le choix est gardé.
+    let a = app.clone();
+    ui.on_set_language(move |chosen| {
+        let language = if chosen == 1 { i18n::EN } else { i18n::FR };
+        i18n::apply(language);
+        let mut app = a.borrow_mut();
+        app.settings.language = i18n::code(language).to_string();
+        app.dirty = true;
+        // Les bords tapés se relisent avec le séparateur de la langue : leur valeur ne change pas.
+        let (from, to) = if language == i18n::EN { (',', '.') } else { ('.', ',') };
+        for text in app.reading_text.iter_mut() {
+            *text = text.replace(from, &to.to_string());
+        }
+        app.set_readings_text();
+        if let Some(w) = app.ui() {
+            w.global::<Ui>().set_language(language as i32);
+        }
+        app.refresh_status.store(true, std::sync::atomic::Ordering::Relaxed);
+        app.refresh();
+    });
+
     let a = app.clone();
     ui.on_open(move || {
         // Sur le banc, aucune fenêtre système ne doit s'ouvrir : on y dépose les images par « drop ».
@@ -832,7 +903,7 @@ fn wire(window: &MainWindow, app: &Rc<RefCell<App>>) {
             return;
         }
         // Le dialogue bloque la boucle : on le lance hors de l'emprunt.
-        let picked = rfd::FileDialog::new().set_title("Choisir des images").pick_files();
+        let picked = rfd::FileDialog::new().set_title(tr("Choisir des images")).pick_files();
         if let Some(paths) = picked {
             a.borrow_mut().add(expand(paths));
         }
@@ -916,7 +987,12 @@ fn wire(window: &MainWindow, app: &Rc<RefCell<App>>) {
             if app.calibrating && !app.settings.active_preset().is_own() {
                 app.go_wizard(wizard::RECAP);
             }
-            app.preset_event = if was_active { format!("« {gone} » est supprimé, tu es sur « {} ».", app.settings.active_preset().name) } else { format!("« {gone} » est supprimé.") };
+            app.preset_event = if was_active {
+                let now = app.settings.active_preset().clone();
+                Said::new(move || trf("« {} » est supprimé, tu es sur « {} ».", &[&gone, &now.shown_name()]))
+            } else {
+                Said::new(move || trf("« {} » est supprimé.", &[&gone]))
+            };
             app.touched();
         });
     });
@@ -1107,7 +1183,7 @@ fn wire(window: &MainWindow, app: &Rc<RefCell<App>>) {
         let ui = window.global::<Ui>();
         ui.set_installing(true);
         ui.set_install_error(SharedString::new());
-        ui.set_install_step("L'installation démarre.".into());
+        ui.set_install_step(tr("L'installation démarre.").into());
         ui.set_install_fraction(0.0);
         let weak = window.as_weak();
         let a = a.clone();
@@ -1181,7 +1257,7 @@ fn start_print(app: &App, items: Vec<(Item, Settings, Preset)>) {
     ui.set_printing(true);
     ui.set_print_done(false);
     ui.set_message(SharedString::new());
-    ui.set_print_step("Préparation de la feuille…".into());
+    ui.set_print_step(tr("Préparation de la feuille…").into());
     ui.set_print_fraction(-1.0);
     ui.set_batching(total > 1);
     ui.set_batch_stopping(false);
@@ -1198,7 +1274,7 @@ fn start_print(app: &App, items: Vec<(Item, Settings, Preset)>) {
             let steps = weak.clone();
             let result = worker::print(item, settings, printed, &page, move |state| {
                 let (words, fraction) = print_words(state);
-                let words = if total > 1 { format!("Photo {} sur {total} : {}", k + 1, words.to_lowercase()) } else { words };
+                let words = if total > 1 { trf("Photo {} sur {} : {}", &[&(k + 1), &total, &words.to_lowercase()]) } else { words };
                 let steps = steps.clone();
                 let _ = slint::invoke_from_event_loop(move || {
                     if let Some(w) = steps.upgrade() {
@@ -1225,20 +1301,18 @@ fn start_print(app: &App, items: Vec<(Item, Settings, Preset)>) {
             ui.set_batching(false);
             ui.set_batch_done(total > 1);
             if let Some(why) = failure {
-                let before = if total > 1 { format!("{done} sur {total} sont sorties. ") } else { String::new() };
-                ui.set_message(format!("{before}Le tirage n'est pas sorti : {why} Vérifie que l'imprimante est allumée, le papier et la cartouche en place, puis relance.").into());
+                ui.set_message(
+                    if total > 1 {
+                        trf("{} sur {} sont sorties. Le tirage n'est pas sorti : {} Vérifie que l'imprimante est allumée, le papier et la cartouche en place, puis relance.", &[&done, &total, &why])
+                    } else {
+                        trf("Le tirage n'est pas sorti : {} Vérifie que l'imprimante est allumée, le papier et la cartouche en place, puis relance.", &[&why])
+                    }
+                    .into(),
+                );
                 return;
             }
-            ui.set_done_line(
-                if total == 1 {
-                    "Ta feuille est sortie. Dépose d'autres photos quand tu veux.".to_string()
-                } else if done == total {
-                    format!("Tes {total} feuilles sont sorties.")
-                } else {
-                    format!("Arrêté : {done} feuilles sur {total} sont sorties.")
-                }
-                .into(),
-            );
+            LAST_PRINT.set(Some((done, total)));
+            ui.set_done_line(done_words(done, total).into());
             ui.invoke_print_finished();
         });
     });

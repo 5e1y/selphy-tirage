@@ -1,0 +1,496 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: selphy-tirage\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+# Les textes écrits par src/*.rs : la clé est le texte français passé à i18n::tr().
+
+# main.rs : la ligne d'état de l'imprimante
+msgid "SELPHY non détectée"
+msgstr "SELPHY not detected"
+
+msgid "SELPHY non détectée. Branche-la en USB et allume-la : l'app la reconnaîtra toute seule."
+msgstr "SELPHY not detected. Connect it by USB and turn it on: the app will recognize it on its own."
+
+msgid "{} branchée"
+msgstr "{} connected"
+
+msgid "{} prête"
+msgstr "{} ready"
+
+msgid "{} occupée"
+msgstr "{} busy"
+
+msgid "{}, cartouche {}"
+msgstr "{}, {} cartridge"
+
+msgid "L'imprimante signale : {}"
+msgstr "The printer reports: {}"
+
+msgid "Mets une cartouche Postcard (P) : c'est le seul format imprimé ici."
+msgstr "Insert a Postcard (P) cartridge: it's the only size printed here."
+
+# main.rs : l'impression
+msgid "Préparation de la feuille…"
+msgstr "Preparing the sheet…"
+
+msgid "Le jaune…"
+msgstr "Yellow…"
+
+msgid "Le magenta…"
+msgstr "Magenta…"
+
+msgid "Le cyan…"
+msgstr "Cyan…"
+
+msgid "Le vernis…"
+msgstr "Protective coat…"
+
+msgid "Envoi à l'imprimante…"
+msgstr "Sending to the printer…"
+
+msgid "La feuille avance…"
+msgstr "Feeding the sheet…"
+
+msgid "L'imprimante se prépare…"
+msgstr "The printer is getting ready…"
+
+msgid "L'imprimante travaille…"
+msgstr "The printer is working…"
+
+msgid "Photo {} sur {} : {}"
+msgstr "Photo {} of {}: {}"
+
+msgid "{} sur {} sont sorties. Le tirage n'est pas sorti : {} Vérifie que l'imprimante est allumée, le papier et la cartouche en place, puis relance."
+msgstr "{} of {} are out. This print didn't come out: {} Check that the printer is on and the paper and cartridge are in place, then try again."
+
+msgid "Le tirage n'est pas sorti : {} Vérifie que l'imprimante est allumée, le papier et la cartouche en place, puis relance."
+msgstr "The print didn't come out: {} Check that the printer is on and the paper and cartridge are in place, then try again."
+
+msgid "Ta feuille est sortie. Dépose d'autres photos quand tu veux."
+msgstr "Your sheet is out. Drop more photos whenever you like."
+
+msgid "Tes {} feuilles sont sorties."
+msgstr "Your {} sheets are out."
+
+msgid "Arrêté : {} feuilles sur {} sont sorties."
+msgstr "Stopped: {} of {} sheets are out."
+
+# main.rs : les réglages, les photos, les calibrages
+msgid "Fond perdu {} mm"
+msgstr "Bleed {} mm"
+
+msgid "Par côté"
+msgstr "Per side"
+
+msgid "1 diaph, c'est deux fois plus ou moins de lumière."
+msgstr "1 stop is twice or half the light."
+
+msgid "{} diaph. 1 diaph, c'est deux fois plus ou moins de lumière."
+msgstr "{} stop. 1 stop is twice or half the light."
+
+msgid "Sans écart"
+msgstr "No difference"
+
+msgid "À peine plus sombre"
+msgstr "Barely darker"
+
+msgid "À peine plus clair"
+msgstr "Barely lighter"
+
+msgid "Un peu plus sombre"
+msgstr "A little darker"
+
+msgid "Un peu plus clair"
+msgstr "A little lighter"
+
+msgid "Plus sombre"
+msgstr "Darker"
+
+msgid "Plus clair"
+msgstr "Lighter"
+
+msgid "Bien plus sombre"
+msgstr "Much darker"
+
+msgid "Bien plus clair"
+msgstr "Much lighter"
+
+msgid "Neutre"
+msgstr "Neutral"
+
+msgid "À peine {}"
+msgstr "Barely {}"
+
+msgid "Légèrement {}"
+msgstr "Slightly {}"
+
+msgid "Très {}"
+msgstr "Very {}"
+
+msgid "cyan"
+msgstr "cyan"
+
+msgid "rouge"
+msgstr "red"
+
+msgid "magenta"
+msgstr "magenta"
+
+msgid "vert"
+msgstr "green"
+
+msgid "jaune"
+msgstr "yellow"
+
+msgid "bleu"
+msgstr "blue"
+
+msgid "{} à {}"
+msgstr "{} to {}"
+
+msgid "Téléchargement depuis iCloud ({} Mo)…"
+msgstr "Downloading from iCloud ({} MB)…"
+
+msgid "Chargement de l'image…"
+msgstr "Loading the image…"
+
+msgid "{} est bien reçue : elle t'attend, tu la retrouveras à la fin."
+msgstr "{} received: it'll be waiting for you at the end."
+
+msgid "{} photos bien reçues : elles t'attendent, tu les retrouveras à la fin."
+msgstr "{} photos received: they'll be waiting for you at the end."
+
+msgid "Choisir des images"
+msgstr "Choose images"
+
+msgid "« {} » est supprimé, tu es sur « {} »."
+msgstr "“{}” is deleted; you're now on “{}”."
+
+msgid "« {} » est supprimé."
+msgstr "“{}” is deleted."
+
+msgid "L'installation démarre."
+msgstr "Starting the installation."
+
+# wizard.rs : l'assistant de calibrage et le récapitulatif
+msgid "5 à 25"
+msgstr "5 to 25"
+
+msgid "35 à 65"
+msgstr "35 to 65"
+
+msgid "75 à 95"
+msgstr "75 to 95"
+
+msgid "Un réglage type, mesuré sur une CP1300 : ça rapproche, sans garantir."
+msgstr "A standard setting, measured on a CP1300: it gets you closer, with no guarantee."
+
+msgid "Couleurs : tu n'as rien changé, elles partent telles quelles."
+msgstr "Colors: you didn't change anything, so they print as they are."
+
+msgid "{} et {}"
+msgstr "{} and {}"
+
+msgid "Vérifie « {} » : ce n'est pas un nombre. Le décalage n'est pas appliqué."
+msgstr "Check “{}”: that's not a number. The offset isn't applied."
+
+msgid "Vérifie « {} » : {} mm, c'est hors de la règle, qui va de −4 à +4. Le décalage n'est pas appliqué."
+msgstr "Check “{}”: {} mm is off the ruler, which runs from −4 to +4. The offset isn't applied."
+
+msgid "Si tu passes sans mesurer, on garde les réglages de bords actuels."
+msgstr "If you skip measuring, the current edge settings are kept."
+
+msgid "Encore à lire : {}."
+msgstr "Still to read: {}."
+
+msgid "« {} » et « {} » ne vont pas ensemble : leur somme devrait rester près de 0. Vérifie surtout « {} ». Le décalage n'est pas appliqué."
+msgstr "“{}” and “{}” don't go together: their sum should stay close to 0. Check “{}” first. The offset isn't applied."
+
+msgid "Tes 4 mesures sont cohérentes. Ton imprimante est bien centrée : rien à recaler ; la vérification le confirmera."
+msgstr "Your 4 readings are consistent. Your printer is well centered: nothing to shift; the check will confirm it."
+
+msgid "Tes 4 mesures sont cohérentes. Ton imprimante décale de {} mm en largeur et {} mm en hauteur. Tes tirages seront recalés ; la vérification le confirmera."
+msgstr "Your 4 readings are consistent. Your printer is off by {} mm horizontally and {} mm vertically. Your prints will be shifted back; the check will confirm it."
+
+msgid "« {} » existe déjà. Choisis un autre nom : c'est lui qui distingue tes mires."
+msgstr "“{}” already exists. Choose another name: it's what tells your charts apart."
+
+msgid "Reprends ta PREMIÈRE feuille, celle sans correction : c'est elle que l'écran imite, pas celle que tu viens d'imprimer. Tes réglages sont gardés."
+msgstr "Pick up your FIRST sheet again, the one without correction: that's the one the screen imitates, not the one you just printed. Your settings are kept."
+
+msgid "Ta mire est sortie."
+msgstr "Your test chart is out."
+
+msgid "L'image part telle quelle, sans calibrage. Choisis un calibrage pour voir la différence."
+msgstr "The image prints as is, without calibration. Choose a calibration to see the difference."
+
+msgid "Ton calibrage, réglé sur ton imprimante."
+msgstr "Your calibration, tuned to your printer."
+
+msgid "La mire que tu vas imprimer."
+msgstr "The test chart you're about to print."
+
+msgid "La mire. Le filet suit tes mesures : c'est le bord de ton papier."
+msgstr "The test chart. The line follows your readings: it's the edge of your paper."
+
+msgid "La mire, telle que tu l'as imprimée."
+msgstr "The test chart, as you printed it."
+
+msgid "La mire, neutre. Règle-la pour qu'elle ressemble à ta première feuille."
+msgstr "The test chart, neutral. Adjust it to look like your first sheet."
+
+msgid "L'écran imite ta première feuille, avec tes réglages."
+msgstr "The screen imitates your first sheet, with your settings."
+
+msgid "Ce que ta feuille doit montrer : des gris neutres, l'image recalée."
+msgstr "What your sheet should show: neutral grays, the image back in place."
+
+msgid "La mire, telle qu'elle doit sortir avec tes réglages."
+msgstr "The test chart, as it should come out with your settings."
+
+msgid "Toutes les règles devraient maintenant indiquer environ 0."
+msgstr "Every ruler should now read about 0."
+
+msgid "Tu n'as pas mesuré les bords : les règles peuvent indiquer autre chose que 0."
+msgstr "You didn't measure the edges: the rulers may read something other than 0."
+
+msgid "Imprimer non calibré"
+msgstr "Print uncalibrated"
+
+msgid "Imprimer avec le réglage type"
+msgstr "Print with the standard setting"
+
+msgid "Imprimer calibré"
+msgstr "Print calibrated"
+
+msgid "C'est enregistré"
+msgstr "Saved"
+
+msgid "« {} »"
+msgstr "“{}”"
+
+msgid "Pas encore calibré"
+msgstr "Not calibrated yet"
+
+msgid "Bords : ton imprimante décale de {} mm en largeur et {} mm en hauteur, tes tirages sont recalés."
+msgstr "Edges: your printer is off by {} mm horizontally and {} mm vertically; your prints are shifted back."
+
+msgid "Bords : pas mesurés, aucun décalage appliqué."
+msgstr "Edges: not measured, no offset applied."
+
+msgid "Bords : pas mesurés, on garde le décalage de {} mm en largeur et {} mm en hauteur."
+msgstr "Edges: not measured; keeping the offset of {} mm horizontally and {} mm vertically."
+
+msgid "Couleurs : aucune correction avec « Non calibré »."
+msgstr "Colors: no correction with “Uncalibrated”."
+
+msgid "Couleurs : celles du réglage type, sans retouche, sous « {} »."
+msgstr "Colors: those of the standard setting, untouched, under “{}”."
+
+msgid "Couleurs : tes réglages, enregistrés sous « {} »."
+msgstr "Colors: your settings, saved under “{}”."
+
+msgid "Pas de vérification faite : rien ne confirme encore que tes tirages ressemblent à l'écran. Tu pourras la faire depuis Calibrer."
+msgstr "No check done: nothing confirms yet that your prints look like the screen. You can do it from Calibrate."
+
+msgid "Ensuite, passe à tes photos : elles sortiront avec « {} »."
+msgstr "Next, move on to your photos: they'll print with “{}”."
+
+msgid "Environ 5 minutes et 2 feuilles, pour que tes tirages ressemblent à tes photos."
+msgstr "About 5 minutes and 2 sheets, so your prints look like your photos."
+
+msgid "sans calibrage"
+msgstr "without calibration"
+
+msgid "avec le réglage type"
+msgstr "with the standard setting"
+
+msgid "calibré avec « {} »"
+msgstr "calibrated with “{}”"
+
+msgid "{}, {}. Feuille Postcard : une feuille, environ une minute. La touche bleue n'imprime que celle-ci, la {} sur {}."
+msgstr "{}, {}. Postcard sheet: one sheet, about a minute. The blue button prints only this one, number {} of {}."
+
+msgid "{}, {}. Feuille Postcard : une feuille, environ une minute."
+msgstr "{}, {}. Postcard sheet: one sheet, about a minute."
+
+msgid "Imprimer les {} photos"
+msgstr "Print all {} photos"
+
+# engine.rs : les calibrages d'usine (traduits à l'affichage seulement), les gris, les erreurs
+msgid "Non calibré"
+msgstr "Uncalibrated"
+
+msgid "Réglage type"
+msgstr "Standard setting"
+
+msgid "Mon imprimante"
+msgstr "My printer"
+
+msgid "Mon imprimante {}"
+msgstr "My printer {}"
+
+msgid "Blanc 0"
+msgstr "White 0"
+
+msgid "Noir 100"
+msgstr "Black 100"
+
+msgid "Gris {}"
+msgstr "Gray {}"
+
+msgid "{} : {}"
+msgstr "{}: {}"
+
+msgid "Format {} introuvable dans {}"
+msgstr "Size {} not found in {}"
+
+msgid "Zone imprimable partielle pour {} : {}"
+msgstr "Partial printable area for {}: {}"
+
+msgid "Taille finie absente du libellé PPD : {}"
+msgstr "Finished size missing from the PPD label: {}"
+
+msgid "Bordures trop grandes pour ce format"
+msgstr "Margins too large for this size"
+
+msgid "Spool trop court"
+msgstr "Spool too short"
+
+msgid "Le spool ne fait pas la taille du PPD : {}x{}"
+msgstr "The spool doesn't match the PPD size: {}x{}"
+
+msgid "Plans du spool de taille inattendue"
+msgstr "Spool planes of unexpected size"
+
+msgid "Le spool ne fait pas la taille du PPD : plan de {} octets"
+msgstr "The spool doesn't match the PPD size: {}-byte plane"
+
+msgid "Spool invalide : en-tête inconnu"
+msgstr "Invalid spool: unknown header"
+
+# mire.rs et worker.rs : ce qui s'imprime sur la mire
+msgid "Mire corrigée"
+msgstr "Corrected test chart"
+
+msgid "Mire sans correction"
+msgstr "Uncorrected test chart"
+
+msgid "Gauche"
+msgstr "Left"
+
+msgid "Droite"
+msgstr "Right"
+
+msgid "Haut"
+msgstr "Top"
+
+msgid "Bas"
+msgstr "Bottom"
+
+msgid "Gris (% de noir)"
+msgstr "Grays (% black)"
+
+msgid "Primaires"
+msgstr "Primaries"
+
+msgid "V"
+msgstr "G"
+
+msgid "J"
+msgstr "Y"
+
+msgid "Gris moyen"
+msgstr "Middle gray"
+
+msgid "Sur chaque règle, lis le chiffre relié au trait qui tombe sur le bord du papier."
+msgstr "On each ruler, read the number linked to the tick that falls on the paper's edge."
+
+# loader.rs : la lecture des images
+msgid "Image illisible : {}"
+msgstr "Unreadable image: {}"
+
+msgid "Écriture impossible : {}"
+msgstr "Couldn't write: {}"
+
+# drivers.rs : l'installation des pilotes et le tirage
+msgid "Téléchargement des pilotes"
+msgstr "Downloading the drivers"
+
+msgid "Vérification"
+msgstr "Checking"
+
+msgid "Installation"
+msgstr "Installing"
+
+msgid "Téléchargement impossible : vérifie ta connexion à Internet, puis relance l'installation."
+msgstr "Download failed: check your Internet connection, then start the installation again."
+
+msgid "Le fichier téléchargé ne correspond pas à son empreinte : relance l'installation."
+msgstr "The downloaded file doesn't match its checksum: start the installation again."
+
+msgid "Décompression impossible : {}"
+msgstr "Couldn't unpack: {}"
+
+msgid "PPD : {}"
+msgstr "PPD: {}"
+
+msgid "PPD de la {} introuvable."
+msgstr "PPD for the {} not found."
+
+msgid "Filtre : {}"
+msgstr "Filter: {}"
+
+msgid "rastertogutenprint a échoué :\n{}"
+msgstr "rastertogutenprint failed:\n{}"
+
+msgid "Backend : {}"
+msgstr "Backend: {}"
+
+msgid "Le backend a échoué ({})"
+msgstr "The backend failed ({})"
+
+# update.rs : la mise à jour de l'app
+msgid "Un tirage est en cours : la mise à jour attendra qu'il soit sorti."
+msgstr "A print is in progress: the update will wait until it's out."
+
+msgid "La mise à jour n'a pas abouti. {}"
+msgstr "The update didn't go through. {}"
+
+msgid "Téléchargement impossible : {}"
+msgstr "Download failed: {}"
+
+msgid "{} a échoué : {}"
+msgstr "{} failed: {}"
+
+msgid "L'app ne tourne pas depuis un paquet .app."
+msgstr "The app isn't running from a .app bundle."
+
+msgid "macOS fait tourner l'app depuis un dossier temporaire : glisse-la dans Applications, relance-la, puis réessaie."
+msgstr "macOS is running the app from a temporary folder: drag it into Applications, open it again, then retry."
+
+msgid "Dossier de l'app introuvable."
+msgstr "App folder not found."
+
+msgid "Ce dossier n'est pas modifiable : glisse l'app dans Applications, ou mets-la à jour depuis GitHub."
+msgstr "This folder can't be modified: drag the app into Applications, or update it from GitHub."
+
+msgid "L'archive téléchargée ne correspond pas à son empreinte : rien n'a été changé."
+msgstr "The downloaded archive doesn't match its checksum: nothing was changed."
+
+msgid "Pas d'app dans l'archive."
+msgstr "No app in the archive."
+
+msgid "L'archive ne contient pas la bonne app : rien n'a été changé."
+msgstr "The archive doesn't contain the right app: nothing was changed."
+
+msgid "L'archive n'est pas signée par le même développeur : rien n'a été changé."
+msgstr "The archive isn't signed by the same developer: nothing was changed."
+
+msgid "Remplacement impossible : {}"
+msgstr "Couldn't replace the app: {}"

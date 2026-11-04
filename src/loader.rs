@@ -22,6 +22,7 @@ use core_graphics::sys::CGImageRef;
 use foreign_types::ForeignType;
 
 use crate::engine::Rgb;
+use crate::i18n::trf;
 
 #[link(name = "ImageIO", kind = "framework")]
 unsafe extern "C" {
@@ -41,7 +42,7 @@ unsafe extern "C" {
 
 /// `longest` borne le grand côté ; sans borne, l'image garde sa taille.
 pub fn load(path: &Path, longest: Option<usize>) -> Result<Rgb, String> {
-    let fail = || format!("Image illisible : {}", path.display());
+    let fail = || trf("Image illisible : {}", &[&path.display()]);
     let url = CFURL::from_path(path, false).ok_or_else(fail)?;
     // SAFETY: appels ImageIO documentés ; chaque objet créé passe sous la garde d'un wrapper CF, ou est libéré ci-dessous.
     unsafe {
@@ -69,7 +70,7 @@ pub fn load(path: &Path, longest: Option<usize>) -> Result<Rgb, String> {
 
 /// Écrit un JPEG sRGB : c'est le cache des aperçus, jamais ce qui part à l'imprimante.
 pub fn save_jpeg(rgb: &Rgb, path: &Path, quality: f64) -> Result<(), String> {
-    let fail = || format!("Écriture impossible : {}", path.display());
+    let fail = || trf("Écriture impossible : {}", &[&path.display()]);
     let url = CFURL::from_path(path, false).ok_or_else(fail)?;
     let space = CGColorSpace::create_with_name(unsafe { kCGColorSpaceSRGB }).ok_or_else(fail)?;
     let provider = CGDataProvider::from_buffer(Arc::new(rgb.px.clone()));

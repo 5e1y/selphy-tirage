@@ -6,6 +6,8 @@ use fast_image_resize::images::{Image, ImageRef};
 use fast_image_resize::{FilterType, PixelType, ResizeAlg, ResizeOptions, Resizer};
 use serde::{Deserialize, Serialize};
 
+use crate::i18n::{tr, trf};
+
 /// Réglages validés sur tirage (mires A à J). Valeur reçue par l'imprimante -> écart (R, V, B).
 /// Le spool inverse exactement le RVB (mesuré), donc R, V et B pilotent directement C, M et J.
 pub const PRINT_STOPS: f64 = 1.0 / 3.0;
@@ -56,9 +58,9 @@ pub fn patch_level(index: usize) -> u8 {
 
 pub fn patch_name(index: usize) -> String {
     match index {
-        0 => "Blanc 0".into(),
-        20 => "Noir 100".into(),
-        _ => format!("Gris {}", index * 5),
+        0 => tr("Blanc 0"),
+        20 => tr("Noir 100"),
+        _ => trf("Gris {}", &[&(index * 5)]),
     }
 }
 
@@ -90,6 +92,18 @@ impl Preset {
 
     pub fn validated() -> Preset {
         Preset { name: "Réglage type".into(), locked: false, stops: PRINT_STOPS, factory: true, starter: true, drifts: [[0.0; 3]; PATCHES] }
+    }
+
+    /// Le nom à l'écran et sur la mire. Les réglages d'usine gardent leur nom français dans les réglages, où il sert de repère,
+    /// et se traduisent à l'affichage ; un nom donné par l'utilisateur ne se traduit jamais.
+    pub fn shown_name(&self) -> String {
+        if self.locked && self.name == Preset::none().name {
+            tr("Non calibré")
+        } else if self.starter && self.name == Preset::validated().name {
+            tr("Réglage type")
+        } else {
+            self.name.clone()
+        }
     }
 
     /// Un calibrage à l'utilisateur : ni « Non calibré » ni le réglage type.
@@ -189,6 +203,8 @@ pub struct Settings {
     pub edges_measured: bool,
     /// Le dernier modèle vu : son PPD donne la feuille, même imprimante débranchée.
     pub printer: String,
+    /// La langue de l'app, « fr » ou « en » ; vide, c'est celle du système.
+    pub language: String,
     /// Calibrage, cadrage, marges, fond : ce qui s'applique à toutes les images plutôt qu'à la seule sélectionnée.
     #[serde(deserialize_with = "apply_flags")]
     pub apply_all: [bool; 4],
@@ -234,6 +250,7 @@ impl Default for Settings {
             onboarded: false,
             edges_measured: false,
             printer: "CP1300".to_string(),
+            language: String::new(),
             apply_all: [true; 4],
         }
     }
@@ -308,9 +325,9 @@ impl Settings {
         ((g - d) / 2.0, (h - b) / 2.0)
     }
 
-    /// Un nom libre : « Mon imprimante », « Mon imprimante 2 »…
+    /// Un nom libre, dans la langue du moment : « Mon imprimante », « Mon imprimante 2 »… Une fois donné, c'est le nom de l'utilisateur.
     pub fn fresh_name(&self) -> String {
-        (1..).map(|n| if n == 1 { "Mon imprimante".to_string() } else { format!("Mon imprimante {n}") }).find(|name| self.presets.iter().all(|p| p.name != *name)).expect("un nom libre")
+        (1..).map(|n| if n == 1 { tr("Mon imprimante") } else { trf("Mon imprimante {}", &[&n]) }).find(|name| self.presets.iter().all(|p| p.name != *name)).expect("un nom libre")
     }
 }
 
@@ -510,7 +527,7 @@ pub struct Page {
 impl Page {
     /// Lit un format dans le PPD ; le fichier fait foi, rien n'est codé en dur.
     pub fn read(ppd: &Path, name: &str) -> Result<Page, String> {
-        let bytes = std::fs::read(ppd).map_err(|e| format!("{} : {e}", ppd.display()))?;
+        let bytes = std::fs::read(ppd).map_err(|e| trf("{} : {}", &[&ppd.display(), &e]))?;
         let text = String::from_utf8_lossy(&bytes);
         let quoted = |line: &str| -> Option<Vec<f64>> {
             let inside = line.split('"').nth(1)?;
@@ -529,15 +546,15 @@ impl Page {
                 area = quoted(line);
             }
         }
-        let missing = || format!("Format {name} introuvable dans {}", ppd.display());
+        let missing = || trf("Format {} introuvable dans {}", &[&name, &ppd.display()]);
         let dpi = dpi.ok_or_else(missing)?;
         let (label, dims) = size.ok_or_else(missing)?;
         let area = area.ok_or_else(missing)?;
         let (width_pt, height_pt) = (dims[0], dims[1]);
         if area != [0.0, 0.0, width_pt, height_pt] {
-            return Err(format!("Zone imprimable partielle pour {name} : {area:?}"));
+            return Err(trf("Zone imprimable partielle pour {} : {}", &[&name, &format!("{area:?}")]));
         }
-        let nominal = nominal_from_label(&label).ok_or_else(|| format!("Taille finie absente du libellé PPD : {label}"))?;
+        let nominal = nominal_from_label(&label).ok_or_else(|| trf("Taille finie absente du libellé PPD : {}", &[&label]))?;
         let nominal_mm = if width_pt > height_pt { (nominal.0.max(nominal.1), nominal.0.min(nominal.1)) } else { nominal };
         Ok(Page {
             name: name.to_string(),
@@ -616,7 +633,7 @@ pub fn compose(photo: &Rgb, page: &Page, settings: &Settings) -> Result<(Rgb, bo
     let (x0, y0, x1, y1) = photo_box(page, settings.margins(), rotated, offset);
     let (box_w, box_h) = (x1 - x0, y1 - y0);
     if box_w <= 0 || box_h <= 0 {
-        return Err("Bordures trop grandes pour ce format".into());
+        return Err(tr("Bordures trop grandes pour ce format"));
     }
     let (sw, sh) = (source.width as f64, source.height as f64);
     let (bw, bh) = (box_w as f64, box_h as f64);
@@ -676,7 +693,7 @@ pub fn raster_bytes(image: &Rgb, page: &Page) -> Vec<u8> {
 /// Relit l'en-tête du spool (format documenté dans backend_canonselphyneo.c).
 pub fn check_spool(data: &[u8], page: &Page) -> Result<(), String> {
     if data.len() < 32 {
-        return Err("Spool trop court".into());
+        return Err(tr("Spool trop court"));
     }
     let le = |at: usize| u32::from_le_bytes([data[at], data[at + 1], data[at + 2], data[at + 3]]) as usize;
     let (width, height) = (page.width_px, page.height_px);
@@ -685,22 +702,22 @@ pub fn check_spool(data: &[u8], page: &Page) -> Result<(), String> {
         // CP820 à CP1500 : un en-tête, la taille en clair, trois plans.
         [0x0f, 0, 0, 0x40] => {
             if (le(24), le(28)) != (width, height) {
-                return Err(format!("Le spool ne fait pas la taille du PPD : {}x{}", le(24), le(28)));
+                return Err(trf("Le spool ne fait pas la taille du PPD : {}x{}", &[&le(24), &le(28)]));
             }
             if data.len() - 32 != 3 * plane {
-                return Err("Plans du spool de taille inattendue".into());
+                return Err(tr("Plans du spool de taille inattendue"));
             }
         }
         // CP800, CP810, CP900 : trois plans à 16 octets d'en-tête ; la CP900 ajoute 4 octets nuls à la fin.
         [0x40, 0, 0, 1] => {
             if le(16) != plane {
-                return Err(format!("Le spool ne fait pas la taille du PPD : plan de {} octets", le(16)));
+                return Err(trf("Le spool ne fait pas la taille du PPD : plan de {} octets", &[&le(16)]));
             }
             if data.len() != 3 * (16 + plane) && data.len() != 3 * (16 + plane) + 4 {
-                return Err("Plans du spool de taille inattendue".into());
+                return Err(tr("Plans du spool de taille inattendue"));
             }
         }
-        _ => return Err("Spool invalide : en-tête inconnu".into()),
+        _ => return Err(tr("Spool invalide : en-tête inconnu")),
     }
     Ok(())
 }

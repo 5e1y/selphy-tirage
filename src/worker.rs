@@ -10,7 +10,8 @@ use std::sync::{Arc, Condvar, Mutex};
 use slint::{ComponentHandle, Image, Model, VecModel};
 
 use crate::engine::{self, Page, Preset, Rgb, Settings};
-use crate::{MainWindow, StripItem, Ui, drivers, loader, mire, slint_image};
+use crate::i18n::tr;
+use crate::{MainWindow, StripItem, Ui, drivers, i18n, loader, mire, slint_image};
 
 /// Le grand côté gardé pour l'aperçu, assez pour une feuille de 300 dpi sans décoder 35 Mpx à chaque réglage.
 const PROXY_LONGEST: usize = 2400;
@@ -185,7 +186,7 @@ fn thumbnail(proxy: &Rgb) -> Result<Rgb, String> {
 }
 
 pub fn mire_caption(printed: &Preset) -> String {
-    if printed.locked { "Mire sans correction".to_string() } else { "Mire corrigée".to_string() }
+    if printed.locked { tr("Mire sans correction") } else { tr("Mire corrigée") }
 }
 
 pub fn start(window: slint::Weak<MainWindow>, strip: Rc<VecModel<StripItem>>) -> Sender<Job> {
@@ -282,7 +283,8 @@ fn run(rx: Receiver<Job>, window: slint::Weak<MainWindow>, proxies: Arc<Proxies>
 
 fn prepare<'a>(item: &Item, settings: &Settings, printed: &Preset, page: &Page, proxies: &Proxies, composed: &'a mut Option<Composed>) -> Result<&'a Composed, String> {
     let key = match item {
-        Item::Mire(offset, name) => format!("mire|{}|{name}|{}|{offset:?}", page.width_px, mire_caption(printed)),
+        // La langue en fait partie : la mire porte des mots.
+        Item::Mire(offset, name) => format!("mire|{}|{}|{name}|{}|{offset:?}", i18n::current(), page.width_px, mire_caption(printed)),
         Item::Photo(path) => format!("{}|{}|{}|{:?}|{}|{}|{}", page.width_px, path.display(), settings.fill, settings.margins(), settings.border_black, settings.offset_x, settings.offset_y),
     };
     if composed.as_ref().is_none_or(|c| c.key != key) {

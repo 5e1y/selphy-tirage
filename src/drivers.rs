@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use crate::engine::{self, Page, Rgb};
+use crate::i18n::{tr, trf};
 
 const VENDOR_CANON: u16 = 0x04a9;
 
@@ -87,8 +88,8 @@ fn ensure_ppd() -> Result<(), String> {
     let tools = fake_source().unwrap_or_else(home);
     let folder = home().join("ppd");
     std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
-    let done = Command::new(tools.join("gutenprint/sbin/cups-genppd.5.3")).arg("-Z").arg("-p").arg(&folder).arg(model().gutenprint).output().map_err(|e| format!("PPD : {e}"))?;
-    if done.status.success() && ppd().exists() { Ok(()) } else { Err(format!("PPD de la {} introuvable.", model().name)) }
+    let done = Command::new(tools.join("gutenprint/sbin/cups-genppd.5.3")).arg("-Z").arg("-p").arg(&folder).arg(model().gutenprint).output().map_err(|e| trf("PPD : {}", &[&e]))?;
+    if done.status.success() && ppd().exists() { Ok(()) } else { Err(trf("PPD de la {} introuvable.", &[&model().name])) }
 }
 
 /// Le banc de test : imprimante et installation simulées, rien ne part vers un vrai matériel.
@@ -116,8 +117,8 @@ pub fn sha256(path: &std::path::Path) -> Result<String, String> {
 pub fn install(mut step: impl FnMut(u32, u32, &str)) -> Result<(), String> {
     let root = home();
     if fake_source().is_some() {
-        for (k, label) in [(1, "Téléchargement des pilotes"), (2, "Vérification"), (3, "Installation")] {
-            step(k, 3, label);
+        for (k, label) in [(1, tr("Téléchargement des pilotes")), (2, tr("Vérification")), (3, tr("Installation"))] {
+            step(k, 3, &label);
             std::thread::sleep(Duration::from_millis(700));
         }
         let made = (|| -> std::io::Result<()> {
@@ -135,21 +136,21 @@ pub fn install(mut step: impl FnMut(u32, u32, &str)) -> Result<(), String> {
     std::fs::create_dir(&work).map_err(|e| e.to_string())?;
     let outcome = (|| -> Result<(), String> {
         let archive = work.join("pilotes.zip");
-        step(1, 3, "Téléchargement des pilotes");
+        step(1, 3, &tr("Téléchargement des pilotes"));
         let url = std::env::var("SELPHY_DRIVERS_URL").unwrap_or_else(|_| DRIVERS_URL.to_string());
         let got = Command::new("/usr/bin/curl").args(["-fsSL", "--retry", "2", "--max-time", "120", "-o"]).arg(&archive).arg(&url).output().map_err(|e| e.to_string())?;
         if !got.status.success() {
-            return Err("Téléchargement impossible : vérifie ta connexion à Internet, puis relance l'installation.".into());
+            return Err(tr("Téléchargement impossible : vérifie ta connexion à Internet, puis relance l'installation."));
         }
-        step(2, 3, "Vérification");
+        step(2, 3, &tr("Vérification"));
         if sha256(&archive)? != DRIVERS_SHA256 {
-            return Err("Le fichier téléchargé ne correspond pas à son empreinte : relance l'installation.".into());
+            return Err(tr("Le fichier téléchargé ne correspond pas à son empreinte : relance l'installation."));
         }
-        step(3, 3, "Installation");
+        step(3, 3, &tr("Installation"));
         let unpacked = work.join("new");
         let done = Command::new("/usr/bin/ditto").args(["-x", "-k"]).arg(&archive).arg(&unpacked).output().map_err(|e| e.to_string())?;
         if !done.status.success() {
-            return Err(format!("Décompression impossible : {}", String::from_utf8_lossy(&done.stderr).trim()));
+            return Err(trf("Décompression impossible : {}", &[&String::from_utf8_lossy(&done.stderr).trim()]));
         }
         let _ = std::fs::remove_file(root.join("installed.ok"));
         for folder in ["gutenprint", "ppd"] {
@@ -240,11 +241,11 @@ pub fn render_spool(image: &Rgb, page: &Page) -> Result<Vec<u8>, String> {
             .arg(&raster)
             .env("PPD", ppd())
             .output()
-            .map_err(|e| format!("Filtre : {e}"))?;
+            .map_err(|e| trf("Filtre : {}", &[&e]))?;
         let stderr = String::from_utf8_lossy(&output.stderr);
         let errors: Vec<&str> = stderr.lines().filter(|l| l.starts_with("ERROR") || l.starts_with("CRIT")).collect();
         if !output.status.success() || !errors.is_empty() {
-            return Err(format!("rastertogutenprint a échoué :\n{}", errors.join("\n")));
+            return Err(trf("rastertogutenprint a échoué :\n{}", &[&errors.join("\n")]));
         }
         engine::check_spool(&output.stdout, page)?;
         Ok(output.stdout)
@@ -265,7 +266,7 @@ pub fn send_spool(spool: &[u8], mut state: impl FnMut(&str)) -> Result<(), Strin
             .stdout(Stdio::null())
             .stderr(Stdio::piped())
             .spawn()
-            .map_err(|e| format!("Backend : {e}"))?;
+            .map_err(|e| trf("Backend : {}", &[&e]))?;
         let mut last_error = String::new();
         for line in BufReader::new(child.stderr.take().expect("erreurs")).lines().map_while(Result::ok) {
             if let Some(v) = line.strip_prefix("ERROR: ") {
@@ -278,7 +279,7 @@ pub fn send_spool(spool: &[u8], mut state: impl FnMut(&str)) -> Result<(), Strin
         if code.success() {
             Ok(())
         } else if last_error.is_empty() {
-            Err(format!("Le backend a échoué ({code})"))
+            Err(trf("Le backend a échoué ({})", &[&code]))
         } else {
             Err(last_error)
         }

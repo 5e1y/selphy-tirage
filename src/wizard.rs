@@ -7,7 +7,9 @@ use std::rc::Rc;
 use slint::{ComponentHandle, Model};
 
 use crate::engine::{APPLY_PRESET, PATCHES};
-use crate::{App, MainWindow, Ui, french};
+use crate::i18n::{tr, trf};
+use crate::mire::edge_name;
+use crate::{App, MainWindow, Said, Ui, number};
 
 /// Les cinq temps, puis l'état : ce qu'on voit en revenant calibrer sans être forcé de tout refaire.
 pub const NAME: i32 = 0;
@@ -24,17 +26,29 @@ const NOIR: i32 = 4;
 const BLACK: usize = 20;
 const ZONE_CENTRES: [usize; 3] = [3, 10, 17];
 /// Les cases que chaque zone déplace le plus d'après `ZONE_REACH` : celles que la consigne nomme.
-const ZONE_CASES: [&str; 3] = ["5 à 25", "35 à 65", "75 à 95"];
+fn zone_cases(zone: usize) -> String {
+    match zone {
+        0 => tr("5 à 25"),
+        1 => tr("35 à 65"),
+        _ => tr("75 à 95"),
+    }
+}
 /// Où chaque zone s'éteint : le blanc et le noir ne bougent pas avec elle.
 const ZONE_REACH: [(f64, f64, f64); 3] = [(0.0, 15.0, 50.0), (15.0, 50.0, 85.0), (50.0, 85.0, 100.0)];
 /// Bords : la règle va de −4 à +4 mm, et la feuille réelle reste proche de la feuille théorique.
 const RULER_REACH: f64 = 4.0;
 const SHEET_GAP: f64 = 2.0;
-const EDGE_NAMES: [&str; 4] = ["Gauche", "Droite", "Haut", "Bas"];
+/// Les bords lus, dans l'ordre de `mire::edge_name` : gauche, droite, haut, bas.
+const EDGES_READ: usize = 4;
 
 /// La phrase unique du réglage type, et celle d'un calibrage où rien n'a été touché.
-const STARTER_LINE: &str = "Un réglage type, mesuré sur une CP1300 : ça rapproche, sans garantir.";
-const SAME_LINE: &str = "Couleurs : tu n'as rien changé, elles partent telles quelles.";
+fn starter_line() -> String {
+    tr("Un réglage type, mesuré sur une CP1300 : ça rapproche, sans garantir.")
+}
+
+fn same_line() -> String {
+    tr("Couleurs : tu n'as rien changé, elles partent telles quelles.")
+}
 
 /// Le poids d'une zone sur un palier : un triangle, pour que les voisins suivent.
 fn zone_weight(zone: usize, patch: usize) -> f64 {
@@ -49,12 +63,12 @@ fn zone_weight(zone: usize, patch: usize) -> f64 {
     }
 }
 
-/// Une liste de côtés, en français : « Droite et Bas ».
-fn side_list(names: &[&str]) -> String {
+/// Une liste de côtés, dans la langue de l'app : « Droite et Bas ».
+fn side_list(names: &[String]) -> String {
     match names {
         [] => String::new(),
-        [one] => one.to_string(),
-        [head @ .., last] => format!("{} et {last}", head.join(", ")),
+        [one] => one.clone(),
+        [head @ .., last] => trf("{} et {}", &[&head.join(", "), last]),
     }
 }
 
@@ -209,49 +223,50 @@ impl App {
     /// Les champs repartent de ce qui est enregistré, s'ils viennent de l'utilisateur ; sinon vides, jamais les chiffres d'une autre imprimante.
     pub fn load_readings(&mut self) {
         if self.settings.edges_measured {
-            self.reading_text = self.settings.readings.map(|v| french(v, 2, true));
+            self.reading_text = self.settings.readings.map(|v| number(v, 2, true));
         }
         self.assess_readings();
     }
 
     /// Juge les quatre bords tels que tapés. Le décalage ne s'applique que s'ils sont complets et cohérents.
+    /// La phrase se redit dans la langue du moment : elle garde les bords et les chiffres, pas les mots.
     pub fn assess_readings(&mut self) {
         self.reading_bad = true;
-        let refused = "Le décalage n'est pas appliqué.";
         let mut values = [0.0; 4];
         let mut missing = Vec::new();
         for (i, text) in self.reading_text.iter().enumerate() {
             let text = text.trim();
-            let name = EDGE_NAMES[i];
             if text.is_empty() || ["-", "−", "+", ",", "."].contains(&text) {
-                missing.push(name);
+                missing.push(i);
                 continue;
             }
             let Ok(value) = text.replace(',', ".").replace('−', "-").parse::<f64>() else {
-                self.reading_result = format!("Vérifie « {name} » : ce n'est pas un nombre. {refused}");
+                self.reading_result = Said::new(move || trf("Vérifie « {} » : ce n'est pas un nombre. Le décalage n'est pas appliqué.", &[&edge_name(i)]));
                 return;
             };
             if value.abs() > RULER_REACH {
-                self.reading_result = format!("Vérifie « {name} » : {} mm, c'est hors de la règle, qui va de −4 à +4. {refused}", french(value, 2, true));
+                self.reading_result = Said::new(move || trf("Vérifie « {} » : {} mm, c'est hors de la règle, qui va de −4 à +4. Le décalage n'est pas appliqué.", &[&edge_name(i), &number(value, 2, true)]));
                 return;
             }
             values[i] = value;
         }
-        if missing.len() == EDGE_NAMES.len() {
+        if missing.len() == EDGES_READ {
             self.reading_bad = false;
-            self.reading_result = "Si tu passes sans mesurer, on garde les réglages de bords actuels.".to_string();
+            self.reading_result = Said::new(|| tr("Si tu passes sans mesurer, on garde les réglages de bords actuels."));
             return;
         }
         if !missing.is_empty() {
             self.reading_bad = false;
-            self.reading_result = format!("Encore à lire : {}.", side_list(&missing));
+            self.reading_result = Said::new(move || trf("Encore à lire : {}.", &[&side_list(&missing.iter().map(|i| edge_name(*i)).collect::<Vec<_>>())]));
             return;
         }
         // Le papier a une taille : deux côtés opposés ne peuvent pas s'écarter ensemble de la feuille théorique.
         for (a, b) in [(0, 1), (2, 3)] {
             if (values[a] + values[b]).abs() > SHEET_GAP {
                 let doubtful = if values[a].abs() >= values[b].abs() { a } else { b };
-                self.reading_result = format!("« {} » et « {} » ne vont pas ensemble : leur somme devrait rester près de 0. Vérifie surtout « {} ». {refused}", EDGE_NAMES[a], EDGE_NAMES[b], EDGE_NAMES[doubtful]);
+                self.reading_result = Said::new(move || {
+                    trf("« {} » et « {} » ne vont pas ensemble : leur somme devrait rester près de 0. Vérifie surtout « {} ». Le décalage n'est pas appliqué.", &[&edge_name(a), &edge_name(b), &edge_name(doubtful)])
+                });
                 return;
             }
         }
@@ -261,9 +276,11 @@ impl App {
         self.apply_readings();
         let (x, y) = (self.settings.offset_x, self.settings.offset_y);
         self.reading_result = if x == 0.0 && y == 0.0 {
-            "Tes 4 mesures sont cohérentes. Ton imprimante est bien centrée : rien à recaler ; la vérification le confirmera.".to_string()
+            Said::new(|| tr("Tes 4 mesures sont cohérentes. Ton imprimante est bien centrée : rien à recaler ; la vérification le confirmera."))
         } else {
-            format!("Tes 4 mesures sont cohérentes. Ton imprimante décale de {} mm en largeur et {} mm en hauteur. Tes tirages seront recalés ; la vérification le confirmera.", french(x, 2, true), french(y, 2, true))
+            Said::new(move || {
+                trf("Tes 4 mesures sont cohérentes. Ton imprimante décale de {} mm en largeur et {} mm en hauteur. Tes tirages seront recalés ; la vérification le confirmera.", &[&number(x, 2, true), &number(y, 2, true)])
+            })
         };
     }
 
@@ -296,7 +313,7 @@ impl App {
                 self.settle_name();
                 let name = self.settings.active_preset().name.clone();
                 if self.new_from.is_some() && self.name_taken(&name) {
-                    self.wizard_note = format!("« {name} » existe déjà. Choisis un autre nom : c'est lui qui distingue tes mires.");
+                    self.wizard_note = Said::new(move || trf("« {} » existe déjà. Choisis un autre nom : c'est lui qui distingue tes mires.", &[&name]));
                     self.wizard_note_ok = false;
                     self.refresh();
                 } else {
@@ -344,7 +361,7 @@ impl App {
             CHECK if self.verified => {
                 self.set_colour_part(0);
                 self.go_wizard(COLOURS);
-                self.wizard_note = "Reprends ta PREMIÈRE feuille, celle sans correction : c'est elle que l'écran imite, pas celle que tu viens d'imprimer. Tes réglages sont gardés.".into();
+                self.wizard_note = Said::new(|| tr("Reprends ta PREMIÈRE feuille, celle sans correction : c'est elle que l'écran imite, pas celle que tu viens d'imprimer. Tes réglages sont gardés."));
                 self.wizard_note_ok = false;
                 self.refresh();
             }
@@ -387,7 +404,7 @@ impl App {
         }
         if self.calibrating && self.wizard == MIRE {
             self.go_wizard(EDGES);
-            self.wizard_note = "Ta mire est sortie.".into();
+            self.wizard_note = Said::new(|| tr("Ta mire est sortie."));
             self.wizard_note_ok = true;
             self.refresh();
         } else if self.calibrating && self.wizard == CHECK {
@@ -415,26 +432,26 @@ impl App {
         ui.set_wizard(self.wizard);
         ui.set_colour_part(self.colour_part);
         ui.set_part_mask(self.parts_touched.iter().enumerate().map(|(i, on)| (*on as i32) << i).sum());
-        ui.set_zone_cases(self.zone().map_or("", |zone| ZONE_CASES[zone]).into());
+        ui.set_zone_cases(self.zone().map_or_else(String::new, zone_cases).into());
         ui.set_verified(self.verified);
         ui.set_finished(self.finished);
-        ui.set_wizard_note(self.wizard_note.as_str().into());
+        ui.set_wizard_note(self.wizard_note.text());
         ui.set_wizard_note_ok(self.wizard_note_ok);
         ui.set_printer_skipped(self.printer_skipped);
         ui.set_calibrated(own);
         ui.set_edges_measured(s.edges_measured);
-        ui.set_reading_result(self.reading_result.as_str().into());
+        ui.set_reading_result(self.reading_result.text());
         ui.set_reading_bad(self.reading_bad);
-        ui.set_preset_event(self.preset_event.as_str().into());
+        ui.set_preset_event(self.preset_event.text());
 
         let raw = active.locked;
         ui.set_preset_note(
             if active.locked {
-                "L'image part telle quelle, sans calibrage. Choisis un calibrage pour voir la différence.".to_string()
+                tr("L'image part telle quelle, sans calibrage. Choisis un calibrage pour voir la différence.")
             } else if active.starter {
-                STARTER_LINE.to_string()
+                starter_line()
             } else {
-                "Ton calibrage, réglé sur ton imprimante.".to_string()
+                tr("Ton calibrage, réglé sur ton imprimante.")
             }
             .into(),
         );
@@ -442,56 +459,56 @@ impl App {
         // Ce que l'assistant montre, dit au-dessus de l'aperçu : il fixe seul la vue.
         let working = self.working();
         let view_line = match (self.calibrating, self.wizard) {
-            (false, _) => "",
-            (_, NAME | MIRE) => "La mire que tu vas imprimer.",
-            (_, EDGES) if s.edges_measured => "La mire. Le filet suit tes mesures : c'est le bord de ton papier.",
-            (_, EDGES) => "La mire, telle que tu l'as imprimée.",
-            (_, COLOURS) if working.is_pristine() => "La mire, neutre. Règle-la pour qu'elle ressemble à ta première feuille.",
-            (_, COLOURS) => "L'écran imite ta première feuille, avec tes réglages.",
-            (_, CHECK) => "Ce que ta feuille doit montrer : des gris neutres, l'image recalée.",
-            _ if own => "La mire, telle qu'elle doit sortir avec tes réglages.",
-            _ => "La mire que tu vas imprimer.",
+            (false, _) => String::new(),
+            (_, NAME | MIRE) => tr("La mire que tu vas imprimer."),
+            (_, EDGES) if s.edges_measured => tr("La mire. Le filet suit tes mesures : c'est le bord de ton papier."),
+            (_, EDGES) => tr("La mire, telle que tu l'as imprimée."),
+            (_, COLOURS) if working.is_pristine() => tr("La mire, neutre. Règle-la pour qu'elle ressemble à ta première feuille."),
+            (_, COLOURS) => tr("L'écran imite ta première feuille, avec tes réglages."),
+            (_, CHECK) => tr("Ce que ta feuille doit montrer : des gris neutres, l'image recalée."),
+            _ if own => tr("La mire, telle qu'elle doit sortir avec tes réglages."),
+            _ => tr("La mire que tu vas imprimer."),
         };
         ui.set_view_line(view_line.into());
-        ui.set_check_line(if s.edges_measured { "Toutes les règles devraient maintenant indiquer environ 0." } else { "Tu n'as pas mesuré les bords : les règles peuvent indiquer autre chose que 0." }.into());
+        ui.set_check_line(if s.edges_measured { tr("Toutes les règles devraient maintenant indiquer environ 0.") } else { tr("Tu n'as pas mesuré les bords : les règles peuvent indiquer autre chose que 0.") }.into());
 
         // La touche dit ce qui part : le réglage type n'est pas un calibrage de cette imprimante.
-        ui.set_print_label(if raw { "Imprimer non calibré" } else if active.starter { "Imprimer avec le réglage type" } else { "Imprimer calibré" }.into());
+        ui.set_print_label(if raw { tr("Imprimer non calibré") } else if active.starter { tr("Imprimer avec le réglage type") } else { tr("Imprimer calibré") }.into());
 
         // Le décalage réel, après arrondi et limite du fond perdu : c'est lui qui part sur la feuille.
         let (x, y) = (s.offset_x, s.offset_y);
-        let moved = format!("{} mm en largeur et {} mm en hauteur", french(x, 2, true), french(y, 2, true));
-        ui.set_recap_title(if self.finished { "C'est enregistré".to_string() } else if own { format!("« {} »", active.name) } else { "Pas encore calibré".to_string() }.into());
+        let (moved_x, moved_y) = (number(x, 2, true), number(y, 2, true));
+        ui.set_recap_title(if self.finished { tr("C'est enregistré") } else if own { trf("« {} »", &[&active.shown_name()]) } else { tr("Pas encore calibré") }.into());
         ui.set_recap_edges(
             if s.edges_measured {
-                format!("Bords : ton imprimante décale de {moved}, tes tirages sont recalés.")
+                trf("Bords : ton imprimante décale de {} mm en largeur et {} mm en hauteur, tes tirages sont recalés.", &[&moved_x, &moved_y])
             } else if x == 0.0 && y == 0.0 {
-                "Bords : pas mesurés, aucun décalage appliqué.".to_string()
+                tr("Bords : pas mesurés, aucun décalage appliqué.")
             } else {
-                format!("Bords : pas mesurés, on garde le décalage de {moved}.")
+                trf("Bords : pas mesurés, on garde le décalage de {} mm en largeur et {} mm en hauteur.", &[&moved_x, &moved_y])
             }
             .into(),
         );
         ui.set_recap_colours(
             if active.locked {
-                "Couleurs : aucune correction avec « Non calibré ».".to_string()
+                tr("Couleurs : aucune correction avec « Non calibré ».")
             } else if active.starter {
-                STARTER_LINE.to_string()
+                starter_line()
             } else if active.is_pristine() && !active.factory {
-                SAME_LINE.to_string()
+                same_line()
             } else if active.is_pristine() {
-                format!("Couleurs : celles du réglage type, sans retouche, sous « {} ».", active.name)
+                trf("Couleurs : celles du réglage type, sans retouche, sous « {} ».", &[&active.shown_name()])
             } else {
-                format!("Couleurs : tes réglages, enregistrés sous « {} ».", active.name)
+                trf("Couleurs : tes réglages, enregistrés sous « {} ».", &[&active.shown_name()])
             }
             .into(),
         );
-        ui.set_recap_check(if self.finished && !self.check_passed { "Pas de vérification faite : rien ne confirme encore que tes tirages ressemblent à l'écran. Tu pourras la faire depuis Calibrer." } else { "" }.into());
+        ui.set_recap_check(if self.finished && !self.check_passed { tr("Pas de vérification faite : rien ne confirme encore que tes tirages ressemblent à l'écran. Tu pourras la faire depuis Calibrer.") } else { String::new() }.into());
         ui.set_recap_next(
             if own {
-                format!("Ensuite, passe à tes photos : elles sortiront avec « {} ».", active.name)
+                trf("Ensuite, passe à tes photos : elles sortiront avec « {} ».", &[&active.shown_name()])
             } else {
-                "Environ 5 minutes et 2 feuilles, pour que tes tirages ressemblent à tes photos.".to_string()
+                tr("Environ 5 minutes et 2 feuilles, pour que tes tirages ressemblent à tes photos.")
             }
             .into(),
         );
@@ -502,18 +519,24 @@ impl App {
         // Un nom très long ne décale pas le panneau.
         let name = if name.chars().count() > 28 { format!("{}…", name.chars().take(27).collect::<String>()) } else { name.to_string() };
         let how = if raw {
-            "sans calibrage".to_string()
+            tr("sans calibrage")
         } else if active.starter {
-            "avec le réglage type".to_string()
+            tr("avec le réglage type")
         } else {
-            format!("calibré avec « {} »", active.name)
+            trf("calibré avec « {} »", &[&active.shown_name()])
         };
-        let which = if names.len() > 1 { format!(" La touche bleue n'imprime que celle-ci, la {} sur {}.", self.selected + 1, names.len()) } else { String::new() };
-        ui.set_print_summary(format!("{name}, {how}. Feuille Postcard : une feuille, environ une minute.{which}").into());
+        ui.set_print_summary(
+            if names.len() > 1 {
+                trf("{}, {}. Feuille Postcard : une feuille, environ une minute. La touche bleue n'imprime que celle-ci, la {} sur {}.", &[&name, &how, &(self.selected + 1), &names.len()])
+            } else {
+                trf("{}, {}. Feuille Postcard : une feuille, environ une minute.", &[&name, &how])
+            }
+            .into(),
+        );
         ui.set_has_next_photo(self.selected + 1 < self.photos.len());
-        ui.set_batch_label(format!("Imprimer les {} photos", names.len()).into());
+        ui.set_batch_label(trf("Imprimer les {} photos", &[&names.len()]).into());
 
-        ui.set_pending(self.pending_note.as_str().into());
+        ui.set_pending(self.pending_note.text());
     }
 }
 

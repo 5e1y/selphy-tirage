@@ -5,17 +5,22 @@
 use ab_glyph::{Font, FontRef, PxScale, ScaleFont, point};
 
 use crate::engine::{PATCHES, Page, Rgb, patch_level};
+use crate::i18n::tr;
 
 const INK: [u8; 3] = [0, 0, 0];
 const WHITE: [u8; 3] = [255, 255, 255];
-const PRIMARIES: [(&str, [u8; 3]); 6] = [
-    ("R", [255, 0, 0]),
-    ("V", [0, 255, 0]),
-    ("B", [0, 0, 255]),
-    ("C", [0, 255, 255]),
-    ("M", [255, 0, 255]),
-    ("J", [255, 255, 0]),
-];
+
+/// Les primaires et leur initiale dans la langue de l'app : R, V, B, C, M, J en français, R, G, B, C, M, Y en anglais.
+fn primaries() -> [(String, [u8; 3]); 6] {
+    [
+        ("R".into(), [255, 0, 0]),
+        (tr("V"), [0, 255, 0]),
+        ("B".into(), [0, 0, 255]),
+        ("C".into(), [0, 255, 255]),
+        ("M".into(), [255, 0, 255]),
+        (tr("J"), [255, 255, 0]),
+    ]
+}
 
 struct Canvas<'a> {
     sheet: Rgb,
@@ -100,6 +105,16 @@ impl Canvas<'_> {
             }
         }
         self.glyphs(text, x, baseline, size, INK);
+    }
+}
+
+/// Le nom d'un bord, sur sa règle et dans l'assistant : gauche, droite, haut, bas, l'ordre des lectures.
+pub fn edge_name(edge: usize) -> String {
+    match edge {
+        0 => tr("Gauche"),
+        1 => tr("Droite"),
+        2 => tr("Haut"),
+        _ => tr("Bas"),
     }
 }
 
@@ -203,10 +218,10 @@ pub fn draw(page: &Page, name: &str, caption: &str, offset: (f64, f64)) -> Rgb {
     c.outline(left + 5.0 * mm, top + 5.0 * mm, right - 5.0 * mm, bottom - 5.0 * mm, 2.0, INK);
 
     // Règles aux milieux des côtés : 0 au bord fini théorique, positif dans le papier, négatif au-dehors.
-    c.ruler(Ruler { name: "Gauche", at: &|u, along| (left + u, mid_y + along), across: true }, mm);
-    c.ruler(Ruler { name: "Droite", at: &|u, along| (right - u, mid_y + along), across: true }, mm);
-    c.ruler(Ruler { name: "Haut", at: &|u, along| (mid_x + along, top + u), across: false }, mm);
-    c.ruler(Ruler { name: "Bas", at: &|u, along| (mid_x + along, bottom - u), across: false }, mm);
+    c.ruler(Ruler { name: &edge_name(0), at: &|u, along| (left + u, mid_y + along), across: true }, mm);
+    c.ruler(Ruler { name: &edge_name(1), at: &|u, along| (right - u, mid_y + along), across: true }, mm);
+    c.ruler(Ruler { name: &edge_name(2), at: &|u, along| (mid_x + along, top + u), across: false }, mm);
+    c.ruler(Ruler { name: &edge_name(3), at: &|u, along| (mid_x + along, bottom - u), across: false }, mm);
 
     let column_left = left + 15.0 * mm;
     let column_right = right - 15.0 * mm;
@@ -221,7 +236,7 @@ pub fn draw(page: &Page, name: &str, caption: &str, offset: (f64, f64)) -> Rgb {
     c.text(caption, mid_x, y, 18.0, Anchor::Middle, false);
     y += 44.0;
 
-    c.text("Gris (% de noir)", column_left, y, 23.0, Anchor::Left, false);
+    c.text(&tr("Gris (% de noir)"), column_left, y, 23.0, Anchor::Left, false);
     y += 24.0;
     let patch = (column_w - 6.0 * gap) / 7.0;
     for index in 0..PATCHES {
@@ -235,10 +250,10 @@ pub fn draw(page: &Page, name: &str, caption: &str, offset: (f64, f64)) -> Rgb {
     }
     y += 3.0 * (patch + 34.0) + 24.0;
 
-    c.text("Primaires", column_left, y, 23.0, Anchor::Left, false);
+    c.text(&tr("Primaires"), column_left, y, 23.0, Anchor::Left, false);
     y += 24.0;
     let swatch = (column_w - 5.0 * gap) / 6.0;
-    for (index, (name, colour)) in PRIMARIES.iter().enumerate() {
+    for (index, (name, colour)) in primaries().iter().enumerate() {
         let x0 = column_left + index as f64 * (swatch + gap);
         c.rect(x0, y, x0 + swatch, y + swatch, *colour);
         c.text(name, x0 + swatch / 2.0, y + swatch + 15.0, 18.0, Anchor::Middle, false);
@@ -246,13 +261,13 @@ pub fn draw(page: &Page, name: &str, caption: &str, offset: (f64, f64)) -> Rgb {
     y += swatch + 58.0;
 
     let half = (column_w - gap) / 2.0;
-    c.text("Noir 100", column_left, y, 23.0, Anchor::Left, false);
-    c.text("Gris moyen", column_left + half + gap, y, 23.0, Anchor::Left, false);
+    c.text(&tr("Noir 100"), column_left, y, 23.0, Anchor::Left, false);
+    c.text(&tr("Gris moyen"), column_left + half + gap, y, 23.0, Anchor::Left, false);
     y += 24.0;
     let end = bottom - 15.0 * mm - 40.0;
     c.rect(column_left, y, column_left + half, end, [0; 3]);
     c.rect(column_left + half + gap, y, column_right, end, [128; 3]);
 
-    c.text("Sur chaque règle, lis le chiffre relié au trait qui tombe sur le bord du papier.", mid_x, bottom - 15.0 * mm - 12.0, 18.0, Anchor::Middle, false);
+    c.text(&tr("Sur chaque règle, lis le chiffre relié au trait qui tombe sur le bord du papier."), mid_x, bottom - 15.0 * mm - 12.0, 18.0, Anchor::Middle, false);
     c.sheet
 }

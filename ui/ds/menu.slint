@@ -79,7 +79,7 @@ export component MenuEntry inherits Rectangle {
         border-radius: 6px;
         background: root.confirming ? Colour.destructive : bin.has-hover ? #00000018 : transparent;
         if !root.confirming: Icon { source: Icons.remove; tone: Tone.primary; width: 16px; height: 16px; }
-        if root.confirming: Label { text: "Supprimer"; tone: Tone.on-fill; centred: true; }
+        if root.confirming: Label { text: @tr("Supprimer"); tone: Tone.on-fill; centred: true; }
         bin := TouchArea {
             enabled: root.removable && root.hovered;
             clicked => {
