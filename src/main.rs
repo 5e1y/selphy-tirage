@@ -2,6 +2,7 @@
 
 mod drivers;
 mod engine;
+mod fonts;
 mod i18n;
 mod loader;
 mod mire;
@@ -181,7 +182,7 @@ fn load_settings() -> Settings {
     std::fs::read(settings_path()).ok().and_then(|bytes| serde_json::from_slice::<Settings>(&bytes).ok()).unwrap_or_default().normalised()
 }
 
-/// Un nombre dans la langue de l'app, sans zéro inutile : « −0,5 », « +1,25 » en français, « −0.5 », « +1.25 » en anglais.
+/// Un nombre dans la langue de l'app, sans zéro inutile : « −0,5 », « +1,25 » en français, « −0.5 », « +1.25 » en anglais et en japonais.
 fn number(value: f64, decimals: usize, sign: bool) -> String {
     let value = if value.abs() < 0.5 * 10f64.powi(-(decimals as i32)) { 0.0 } else { value };
     let mut text = format!("{value:.decimals$}");
@@ -602,6 +603,12 @@ fn brightness_words(value: f64) -> String {
     if value < 0.0 { darker } else { lighter }
 }
 
+/// Une majuscule au premier caractère, qui peut tenir sur plusieurs octets.
+fn capitalised(text: &str) -> String {
+    let mut chars = text.chars();
+    chars.next().map_or(String::new(), |first| first.to_uppercase().chain(chars).collect())
+}
+
 /// L'écart d'un canal en mots, sur les 255 niveaux de l'image. `low` et `high` sont les couleurs dans la langue de l'app.
 fn tint_words(value: f64, low: &str, high: &str) -> String {
     let side = if value < 0.0 { low } else { high };
@@ -609,7 +616,7 @@ fn tint_words(value: f64, low: &str, high: &str) -> String {
         v if v < 0.5 => tr("Neutre"),
         v if v < 4.0 => trf("À peine {}", &[&side]),
         v if v < 10.0 => trf("Légèrement {}", &[&side]),
-        v if v < 20.0 => side[..1].to_uppercase() + &side[1..],
+        v if v < 20.0 => capitalised(side),
         _ => trf("Très {}", &[&side]),
     }
 }
@@ -736,11 +743,12 @@ fn main() {
         if hidden { a.with_active(false) } else { a }
     });
     selector.select().expect("moteur de rendu");
+    fonts::prefer_japanese();
 
     let window = MainWindow::new().expect("fenêtre");
     let saved = load_settings();
     drivers::set_model(&saved.printer);
-    // La langue des réglages, sinon celle du système ; SELPHY_LANG=fr|en pour les essais.
+    // La langue des réglages, sinon celle du système ; SELPHY_LANG=fr|en|ja pour les essais.
     let language = i18n::resolve(&std::env::var("SELPHY_LANG").unwrap_or_else(|_| saved.language.clone()));
     i18n::apply(language);
     serve_keycaps(&window);
@@ -878,13 +886,13 @@ fn wire(window: &MainWindow, app: &Rc<RefCell<App>>) {
     // Le choix de la langue : tout ce qu'écrit l'app se redit dans la nouvelle, et le choix est gardé.
     let a = app.clone();
     ui.on_set_language(move |chosen| {
-        let language = if chosen == 1 { i18n::EN } else { i18n::FR };
+        let language = i18n::from_index(chosen);
         i18n::apply(language);
         let mut app = a.borrow_mut();
         app.settings.language = i18n::code(language).to_string();
         app.dirty = true;
         // Les bords tapés se relisent avec le séparateur de la langue : leur valeur ne change pas.
-        let (from, to) = if language == i18n::EN { (',', '.') } else { ('.', ',') };
+        let (from, to) = if language == i18n::FR { ('.', ',') } else { (',', '.') };
         for text in app.reading_text.iter_mut() {
             *text = text.replace(from, &to.to_string());
         }

@@ -8,7 +8,7 @@ Imprime tes photos sur une Canon SELPHY depuis un Mac, en USB, et calibre ton im
 - **Marges au millimètre**, côté par côté, fond blanc ou noir, photo entière ou feuille remplie.
 - **Réglages pour toute la série, ou image par image.**
 - **Plusieurs calibrages**, un par imprimante ou par papier. Leur nom est imprimé sur la mire, pour les retrouver.
-- **En français et en anglais**, au choix en haut de la fenêtre : l'app prend d'abord la langue du système.
+- **En français, en anglais et en japonais**, au choix en haut de la fenêtre : l'app prend d'abord la langue du système.
 - **Un guide de la finition** : brillant ou grain, cela se règle sur l'imprimante, et l'app montre où, sur une réplique animée de son écran.
 - **Rien à configurer côté système** : ni mot de passe administrateur, ni file d'impression.
 

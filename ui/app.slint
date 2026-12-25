@@ -147,7 +147,7 @@ export global Ui {
     in property <string> loading-text;
     // Le guide de la finition est ouvert : un réglage de l'imprimante, que l'app ne peut que montrer.
     in-out property <bool> finish-open;
-    // La langue de l'app : 0 le français, 1 l'anglais.
+    // La langue de l'app : 0 le français, 1 l'anglais, 2 le japonais.
     in-out property <int> language;
 
     callback set-language(int);
@@ -343,10 +343,10 @@ component TextLink inherits HorizontalLayout {
     }
 }
 
-// Le choix de la langue de l'app, au même endroit sur chaque écran : FR ou EN.
+// Le choix de la langue de l'app, au même endroit sur chaque écran : FR, EN ou JA.
 component LangSwitch inherits Tabs {
-    width: 92px;
-    tabs: ["FR", "EN"];
+    width: 114px;
+    tabs: ["FR", "EN", "JA"];
     selected: Ui.language;
     picked(i) => { if (i != Ui.language) { Ui.set-language(i); } }
 }
@@ -1509,7 +1509,7 @@ export component MainWindow inherits AppWindow {
         border-width: 2 * Stroke.line;
         border-color: Colour.selected;
     }
-    if Ui.finish-open: FinishGuide { fr: Ui.language == 0; closed => { Ui.finish-open = false; } }
+    if Ui.finish-open: FinishGuide { language: Ui.language; closed => { Ui.finish-open = false; } }
     // Au-dessus de tout : les bulles d'aide et les infobulles des touches.
     TipLayer { room: root.width; room-height: root.height; }
 }

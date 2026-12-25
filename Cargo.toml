@@ -9,7 +9,7 @@ publish = false
 members = ["vendor/oni-keycap"]
 
 [dependencies]
-slint = { version = "=1.18.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "accessibility", "renderer-femtovg-wgpu", "unstable-wgpu-30", "unstable-winit-030"] }
+slint = { version = "=1.18.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "accessibility", "renderer-femtovg-wgpu", "unstable-wgpu-30", "unstable-winit-030", "unstable-fontique-011"] }
 oni-keycap = { path = "vendor/oni-keycap" }
 fast_image_resize = "5"
 ab_glyph = "0.2"

@@ -1,0 +1,500 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: selphy-tirage\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+# Les textes écrits par src/*.rs : la clé est le texte français passé à i18n::tr().
+
+# main.rs : la ligne d'état de l'imprimante
+msgid "SELPHY non détectée"
+msgstr "SELPHYが見つかりません"
+
+msgid "SELPHY non détectée. Branche-la en USB et allume-la : l'app la reconnaîtra toute seule."
+msgstr "SELPHYが見つかりません。USBで接続して電源を入れると、自動で認識します。"
+
+msgid "{} branchée"
+msgstr "{} 接続済み"
+
+msgid "{} prête"
+msgstr "{} 準備完了"
+
+msgid "{} occupée"
+msgstr "{} 動作中"
+
+msgid "{}, cartouche {}"
+msgstr "{}、インクカセット：{}"
+
+msgid "L'imprimante signale : {}"
+msgstr "プリンターからの通知：{}"
+
+msgid "Mets une cartouche Postcard (P) : c'est le seul format imprimé ici."
+msgstr "ポストカード（P）のインクカセットを入れてください。このアプリで印刷できるのは、このサイズだけです。"
+
+# main.rs : l'impression
+msgid "Préparation de la feuille…"
+msgstr "用紙の準備中…"
+
+msgid "Le jaune…"
+msgstr "イエローを印刷中…"
+
+msgid "Le magenta…"
+msgstr "マゼンタを印刷中…"
+
+msgid "Le cyan…"
+msgstr "シアンを印刷中…"
+
+msgid "Le vernis…"
+msgstr "保護層をコーティング中…"
+
+msgid "Envoi à l'imprimante…"
+msgstr "プリンターに送信中…"
+
+msgid "La feuille avance…"
+msgstr "用紙を送っています…"
+
+msgid "L'imprimante se prépare…"
+msgstr "プリンターの準備中…"
+
+msgid "L'imprimante travaille…"
+msgstr "プリンターが動作中…"
+
+msgid "Photo {} sur {} : {}"
+msgstr "写真 {}/{}：{}"
+
+msgid "{} sur {} sont sorties. Le tirage n'est pas sorti : {} Vérifie que l'imprimante est allumée, le papier et la cartouche en place, puis relance."
+msgstr "{}/{}枚を印刷しました。次の1枚は印刷できませんでした：{} プリンターの電源、用紙、インクカセットを確認して、もう一度お試しください。"
+
+msgid "Le tirage n'est pas sorti : {} Vérifie que l'imprimante est allumée, le papier et la cartouche en place, puis relance."
+msgstr "印刷できませんでした：{} プリンターの電源、用紙、インクカセットを確認して、もう一度お試しください。"
+
+msgid "Ta feuille est sortie. Dépose d'autres photos quand tu veux."
+msgstr "印刷が終わりました。続けて印刷するときは、写真をドロップしてください。"
+
+msgid "Tes {} feuilles sont sorties."
+msgstr "{}枚の印刷が終わりました。"
+
+msgid "Arrêté : {} feuilles sur {} sont sorties."
+msgstr "停止しました：{}/{}枚を印刷しました。"
+
+# main.rs : les réglages, les photos, les calibrages
+msgid "Fond perdu {} mm"
+msgstr "はみ出し {} mm"
+
+msgid "Par côté"
+msgstr "辺ごとに設定"
+
+msgid "1 diaph, c'est deux fois plus ou moins de lumière."
+msgstr "1段で、光の量が2倍または半分になります。"
+
+msgid "{} diaph. 1 diaph, c'est deux fois plus ou moins de lumière."
+msgstr "{}段。1段で、光の量が2倍または半分になります。"
+
+msgid "Sans écart"
+msgstr "差なし"
+
+msgid "À peine plus sombre"
+msgstr "ごくわずかに暗い"
+
+msgid "À peine plus clair"
+msgstr "ごくわずかに明るい"
+
+msgid "Un peu plus sombre"
+msgstr "少し暗い"
+
+msgid "Un peu plus clair"
+msgstr "少し明るい"
+
+msgid "Plus sombre"
+msgstr "暗い"
+
+msgid "Plus clair"
+msgstr "明るい"
+
+msgid "Bien plus sombre"
+msgstr "かなり暗い"
+
+msgid "Bien plus clair"
+msgstr "かなり明るい"
+
+msgid "Neutre"
+msgstr "ニュートラル"
+
+msgid "À peine {}"
+msgstr "ごくわずかに{}寄り"
+
+msgid "Légèrement {}"
+msgstr "やや{}寄り"
+
+msgid "Très {}"
+msgstr "かなり{}寄り"
+
+msgid "cyan"
+msgstr "シアン"
+
+msgid "rouge"
+msgstr "赤"
+
+msgid "magenta"
+msgstr "マゼンタ"
+
+msgid "vert"
+msgstr "緑"
+
+msgid "jaune"
+msgstr "黄"
+
+msgid "bleu"
+msgstr "青"
+
+msgid "{} à {}"
+msgstr "{}〜{}"
+
+msgid "Téléchargement depuis iCloud ({} Mo)…"
+msgstr "iCloudからダウンロード中（{} MB）…"
+
+msgid "Chargement de l'image…"
+msgstr "画像を読み込み中…"
+
+msgid "{} est bien reçue : elle t'attend, tu la retrouveras à la fin."
+msgstr "{}を受け取りました。キャリブレーションが終わると表示されます。"
+
+msgid "{} photos bien reçues : elles t'attendent, tu les retrouveras à la fin."
+msgstr "{}枚の写真を受け取りました。キャリブレーションが終わると表示されます。"
+
+msgid "Choisir des images"
+msgstr "画像を選択"
+
+msgid "« {} » est supprimé, tu es sur « {} »."
+msgstr "「{}」を削除しました。現在は「{}」を使用中です。"
+
+msgid "« {} » est supprimé."
+msgstr "「{}」を削除しました。"
+
+msgid "L'installation démarre."
+msgstr "インストールを開始します。"
+
+# wizard.rs : l'assistant de calibrage et le récapitulatif
+msgid "5 à 25"
+msgstr "5〜25"
+
+msgid "35 à 65"
+msgstr "35〜65"
+
+msgid "75 à 95"
+msgstr "75〜95"
+
+msgid "Un réglage type, mesuré sur une CP1300 : ça rapproche, sans garantir."
+msgstr "CP1300で測定した標準的な設定です。近い色になりますが、一致は保証できません。"
+
+msgid "Couleurs : tu n'as rien changé, elles partent telles quelles."
+msgstr "色：変更がないため、そのまま印刷します。"
+
+# Entre les premiers côtés d'une liste de trois ou plus ; absent des autres catalogues, où « , » convient.
+msgid ", "
+msgstr "、"
+
+msgid "{} et {}"
+msgstr "{}と{}"
+
+msgid "Vérifie « {} » : ce n'est pas un nombre. Le décalage n'est pas appliqué."
+msgstr "「{}」を確認してください。数値ではありません。位置補正は適用されません。"
+
+msgid "Vérifie « {} » : {} mm, c'est hors de la règle, qui va de −4 à +4. Le décalage n'est pas appliqué."
+msgstr "「{}」を確認してください。{} mmは目盛りの範囲（−4〜+4）の外です。位置補正は適用されません。"
+
+msgid "Si tu passes sans mesurer, on garde les réglages de bords actuels."
+msgstr "測定せずに進むと、現在の位置設定をそのまま使います。"
+
+msgid "Encore à lire : {}."
+msgstr "未入力：{}。"
+
+msgid "« {} » et « {} » ne vont pas ensemble : leur somme devrait rester près de 0. Vérifie surtout « {} ». Le décalage n'est pas appliqué."
+msgstr "「{}」と「{}」の値が合いません。合計は0に近くなるはずです。まず「{}」を確認してください。位置補正は適用されません。"
+
+msgid "Tes 4 mesures sont cohérentes. Ton imprimante est bien centrée : rien à recaler ; la vérification le confirmera."
+msgstr "4つの測定値に矛盾はありません。印刷位置は中央に合っているので、補正は不要です。このあとの確認印刷で確かめられます。"
+
+msgid "Tes 4 mesures sont cohérentes. Ton imprimante décale de {} mm en largeur et {} mm en hauteur. Tes tirages seront recalés ; la vérification le confirmera."
+msgstr "4つの測定値に矛盾はありません。印刷位置が横に{} mm、縦に{} mmずれています。以後の印刷では補正します。このあとの確認印刷で確かめられます。"
+
+msgid "« {} » existe déjà. Choisis un autre nom : c'est lui qui distingue tes mires."
+msgstr "「{}」はすでにあります。テストチャートを見分けるための名前なので、別の名前にしてください。"
+
+msgid "Reprends ta PREMIÈRE feuille, celle sans correction : c'est elle que l'écran imite, pas celle que tu viens d'imprimer. Tes réglages sont gardés."
+msgstr "補正なしで印刷した「最初の」用紙をもう一度使います。画面で再現するのは、いま印刷したものではなく最初の用紙です。設定は残っています。"
+
+msgid "Ta mire est sortie."
+msgstr "テストチャートを印刷しました。"
+
+msgid "L'image part telle quelle, sans calibrage. Choisis un calibrage pour voir la différence."
+msgstr "補正なしで、画像をそのまま印刷します。違いを見るには、キャリブレーションを選んでください。"
+
+msgid "Ton calibrage, réglé sur ton imprimante."
+msgstr "お使いのプリンターに合わせたキャリブレーションです。"
+
+msgid "La mire que tu vas imprimer."
+msgstr "これから印刷するテストチャートです。"
+
+msgid "La mire. Le filet suit tes mesures : c'est le bord de ton papier."
+msgstr "テストチャートです。細い線は測定値に合わせて動き、用紙の端を示します。"
+
+msgid "La mire, telle que tu l'as imprimée."
+msgstr "印刷したテストチャートです。"
+
+msgid "La mire, neutre. Règle-la pour qu'elle ressemble à ta première feuille."
+msgstr "補正前のテストチャートです。最初の用紙と同じ見た目になるように調整してください。"
+
+msgid "L'écran imite ta première feuille, avec tes réglages."
+msgstr "現在の設定で、最初の用紙を画面に再現しています。"
+
+msgid "Ce que ta feuille doit montrer : des gris neutres, l'image recalée."
+msgstr "印刷結果の目標です。グレーに色みがなく、画像の位置も合った状態です。"
+
+msgid "La mire, telle qu'elle doit sortir avec tes réglages."
+msgstr "現在の設定で印刷したときのテストチャートです。"
+
+msgid "Toutes les règles devraient maintenant indiquer environ 0."
+msgstr "すべての目盛りが、ほぼ0を示すはずです。"
+
+msgid "Tu n'as pas mesuré les bords : les règles peuvent indiquer autre chose que 0."
+msgstr "端を測定していないため、目盛りが0以外を示すことがあります。"
+
+msgid "Imprimer non calibré"
+msgstr "補正なしで印刷"
+
+msgid "Imprimer avec le réglage type"
+msgstr "標準設定で印刷"
+
+msgid "Imprimer calibré"
+msgstr "補正して印刷"
+
+msgid "C'est enregistré"
+msgstr "保存しました"
+
+msgid "« {} »"
+msgstr "「{}」"
+
+msgid "Pas encore calibré"
+msgstr "未キャリブレーション"
+
+msgid "Bords : ton imprimante décale de {} mm en largeur et {} mm en hauteur, tes tirages sont recalés."
+msgstr "位置：横に{} mm、縦に{} mmのずれを補正して印刷します。"
+
+msgid "Bords : pas mesurés, aucun décalage appliqué."
+msgstr "位置：未測定のため、補正しません。"
+
+msgid "Bords : pas mesurés, on garde le décalage de {} mm en largeur et {} mm en hauteur."
+msgstr "位置：未測定のため、横{} mm、縦{} mmの補正をそのまま使います。"
+
+msgid "Couleurs : aucune correction avec « Non calibré »."
+msgstr "色：「補正なし」のため、補正しません。"
+
+msgid "Couleurs : celles du réglage type, sans retouche, sous « {} »."
+msgstr "色：標準設定のまま、「{}」に保存しました。"
+
+msgid "Couleurs : tes réglages, enregistrés sous « {} »."
+msgstr "色：調整した設定を「{}」に保存しました。"
+
+msgid "Pas de vérification faite : rien ne confirme encore que tes tirages ressemblent à l'écran. Tu pourras la faire depuis Calibrer."
+msgstr "確認印刷をしていないため、印刷結果が画面と合うかどうかは未確認です。「キャリブレーション」からいつでも確認できます。"
+
+msgid "Ensuite, passe à tes photos : elles sortiront avec « {} »."
+msgstr "次は写真の印刷です。「{}」を使って印刷します。"
+
+msgid "Environ 5 minutes et 2 feuilles, pour que tes tirages ressemblent à tes photos."
+msgstr "約5分と用紙2枚で、印刷の色を写真に近づけます。"
+
+msgid "sans calibrage"
+msgstr "補正なし"
+
+msgid "avec le réglage type"
+msgstr "標準設定を使用"
+
+msgid "calibré avec « {} »"
+msgstr "「{}」で補正"
+
+msgid "{}, {}. Feuille Postcard : une feuille, environ une minute. La touche bleue n'imprime que celle-ci, la {} sur {}."
+msgstr "{}、{}。ポストカード1枚、約1分です。青いボタンで印刷するのはこの写真だけです（{}/{}枚目）。"
+
+msgid "{}, {}. Feuille Postcard : une feuille, environ une minute."
+msgstr "{}、{}。ポストカード1枚、約1分です。"
+
+msgid "Imprimer les {} photos"
+msgstr "{}枚すべて印刷"
+
+# engine.rs : les calibrages d'usine (traduits à l'affichage seulement), les gris, les erreurs
+msgid "Non calibré"
+msgstr "補正なし"
+
+msgid "Réglage type"
+msgstr "標準設定"
+
+msgid "Mon imprimante"
+msgstr "マイプリンター"
+
+msgid "Mon imprimante {}"
+msgstr "マイプリンター {}"
+
+msgid "Blanc 0"
+msgstr "白 0"
+
+msgid "Noir 100"
+msgstr "黒 100"
+
+msgid "Gris {}"
+msgstr "グレー {}"
+
+msgid "{} : {}"
+msgstr "{}：{}"
+
+msgid "Format {} introuvable dans {}"
+msgstr "用紙サイズ{}が{}に見つかりません"
+
+msgid "Zone imprimable partielle pour {} : {}"
+msgstr "{}の印刷可能領域が用紙全体になっていません：{}"
+
+msgid "Taille finie absente du libellé PPD : {}"
+msgstr "PPDのラベルに仕上がりサイズがありません：{}"
+
+msgid "Bordures trop grandes pour ce format"
+msgstr "このサイズに対して余白が大きすぎます"
+
+msgid "Spool trop court"
+msgstr "スプールデータが短すぎます"
+
+msgid "Le spool ne fait pas la taille du PPD : {}x{}"
+msgstr "スプールがPPDのサイズと一致しません：{}x{}"
+
+msgid "Plans du spool de taille inattendue"
+msgstr "スプールの色プレーンのサイズが正しくありません"
+
+msgid "Le spool ne fait pas la taille du PPD : plan de {} octets"
+msgstr "スプールがPPDのサイズと一致しません：色プレーン {} バイト"
+
+msgid "Spool invalide : en-tête inconnu"
+msgstr "無効なスプールです：ヘッダーを認識できません"
+
+# mire.rs et worker.rs : ce qui s'imprime sur la mire
+msgid "Mire corrigée"
+msgstr "テストチャート（補正あり）"
+
+msgid "Mire sans correction"
+msgstr "テストチャート（補正なし）"
+
+msgid "Gauche"
+msgstr "左"
+
+msgid "Droite"
+msgstr "右"
+
+msgid "Haut"
+msgstr "上"
+
+msgid "Bas"
+msgstr "下"
+
+msgid "Gris (% de noir)"
+msgstr "グレー（黒の%）"
+
+msgid "Primaires"
+msgstr "原色"
+
+msgid "V"
+msgstr "G"
+
+msgid "J"
+msgstr "Y"
+
+msgid "Gris moyen"
+msgstr "中間グレー"
+
+msgid "Sur chaque règle, lis le chiffre relié au trait qui tombe sur le bord du papier."
+msgstr "各目盛りで、用紙の端に重なる線をたどり、その先の数字を読み取ってください。"
+
+# loader.rs : la lecture des images
+msgid "Image illisible : {}"
+msgstr "画像を読み込めません：{}"
+
+msgid "Écriture impossible : {}"
+msgstr "書き込めません：{}"
+
+# drivers.rs : l'installation des pilotes et le tirage
+msgid "Téléchargement des pilotes"
+msgstr "ドライバーをダウンロード中"
+
+msgid "Vérification"
+msgstr "検証中"
+
+msgid "Installation"
+msgstr "インストール中"
+
+msgid "Téléchargement impossible : vérifie ta connexion à Internet, puis relance l'installation."
+msgstr "ダウンロードできません。インターネット接続を確認して、もう一度インストールしてください。"
+
+msgid "Le fichier téléchargé ne correspond pas à son empreinte : relance l'installation."
+msgstr "ダウンロードしたファイルのチェックサムが一致しません。もう一度インストールしてください。"
+
+msgid "Décompression impossible : {}"
+msgstr "展開できません：{}"
+
+msgid "PPD : {}"
+msgstr "PPD：{}"
+
+msgid "PPD de la {} introuvable."
+msgstr "{}のPPDが見つかりません。"
+
+msgid "Filtre : {}"
+msgstr "フィルター：{}"
+
+msgid "rastertogutenprint a échoué :\n{}"
+msgstr "rastertogutenprintが失敗しました：\n{}"
+
+msgid "Backend : {}"
+msgstr "バックエンド：{}"
+
+msgid "Le backend a échoué ({})"
+msgstr "バックエンドが失敗しました（{}）"
+
+# update.rs : la mise à jour de l'app
+msgid "Un tirage est en cours : la mise à jour attendra qu'il soit sorti."
+msgstr "印刷中です。印刷が終わってからアップデートできます。"
+
+msgid "La mise à jour n'a pas abouti. {}"
+msgstr "アップデートできませんでした。{}"
+
+msgid "Téléchargement impossible : {}"
+msgstr "ダウンロードできません：{}"
+
+msgid "{} a échoué : {}"
+msgstr "{}が失敗しました：{}"
+
+msgid "L'app ne tourne pas depuis un paquet .app."
+msgstr "アプリが .app パッケージから実行されていません。"
+
+msgid "macOS fait tourner l'app depuis un dossier temporaire : glisse-la dans Applications, relance-la, puis réessaie."
+msgstr "macOSがアプリを一時フォルダーから実行しています。「アプリケーション」フォルダーに移して開き直してから、もう一度お試しください。"
+
+msgid "Dossier de l'app introuvable."
+msgstr "アプリのフォルダーが見つかりません。"
+
+msgid "Ce dossier n'est pas modifiable : glisse l'app dans Applications, ou mets-la à jour depuis GitHub."
+msgstr "このフォルダーには書き込めません。アプリを「アプリケーション」フォルダーに移すか、GitHubからアップデートしてください。"
+
+msgid "L'archive téléchargée ne correspond pas à son empreinte : rien n'a été changé."
+msgstr "ダウンロードしたファイルのチェックサムが一致しません。変更は行っていません。"
+
+msgid "Pas d'app dans l'archive."
+msgstr "ダウンロードしたファイルにアプリが含まれていません。"
+
+msgid "L'archive ne contient pas la bonne app : rien n'a été changé."
+msgstr "ダウンロードしたファイルに正しいアプリが含まれていません。変更は行っていません。"
+
+msgid "L'archive n'est pas signée par le même développeur : rien n'a été changé."
+msgstr "同じ開発者の署名がありません。変更は行っていません。"
+
+msgid "Remplacement impossible : {}"
+msgstr "アプリを置き換えられません：{}"

@@ -2,7 +2,9 @@
 //! Le temps 1 l'imprime sans décalage : ses règles donnent la position absolue du papier. La vérification l'imprime
 //! avec le décalage : toute la feuille se translate, et les règles doivent alors indiquer environ 0.
 
-use ab_glyph::{Font, FontRef, PxScale, ScaleFont, point};
+use std::sync::OnceLock;
+
+use ab_glyph::{Font, FontRef, GlyphId, PxScale, ScaleFont, point};
 
 use crate::engine::{PATCHES, Page, Rgb, patch_level};
 use crate::i18n::tr;
@@ -10,7 +12,7 @@ use crate::i18n::tr;
 const INK: [u8; 3] = [0, 0, 0];
 const WHITE: [u8; 3] = [255, 255, 255];
 
-/// Les primaires et leur initiale dans la langue de l'app : R, V, B, C, M, J en français, R, G, B, C, M, Y en anglais.
+/// Les primaires et leur initiale dans la langue de l'app : R, V, B, C, M, J en français, R, G, B, C, M, Y en anglais et en japonais.
 fn primaries() -> [(String, [u8; 3]); 6] {
     [
         ("R".into(), [255, 0, 0]),
@@ -22,9 +24,20 @@ fn primaries() -> [(String, [u8; 3]); 6] {
     ]
 }
 
+/// La police japonaise de macOS : Inter n'a ni kana ni kanji, et un nom de calibrage peut en contenir dans toute langue.
+const JAPANESE_FONT: &str = "/System/Library/Fonts/ヒラギノ角ゴシック W4.ttc";
+
+fn japanese_font() -> Option<FontRef<'static>> {
+    static BYTES: OnceLock<Option<Vec<u8>>> = OnceLock::new();
+    let bytes = BYTES.get_or_init(|| std::fs::read(JAPANESE_FONT).ok()).as_deref()?;
+    FontRef::try_from_slice_and_index(bytes, 0).ok()
+}
+
 struct Canvas<'a> {
     sheet: Rgb,
     font: FontRef<'a>,
+    /// Prend la main, caractère par caractère, là où `font` n'a pas de dessin.
+    fallback: Option<FontRef<'a>>,
 }
 
 #[derive(Clone, Copy)]
@@ -33,7 +46,7 @@ enum Anchor {
     Middle,
 }
 
-impl Canvas<'_> {
+impl<'a> Canvas<'a> {
     /// Un aplat aux bords entiers : ses pixels portent exactement sa couleur.
     fn rect(&mut self, x0: f64, y0: f64, x1: f64, y1: f64, colour: [u8; 3]) {
         let clamp = |v: f64, max: usize| v.round().clamp(0.0, max as f64) as usize;
@@ -65,14 +78,23 @@ impl Canvas<'_> {
         }
     }
 
+    /// La police qui sait dessiner ce caractère.
+    fn font_for(&self, ch: char) -> &FontRef<'a> {
+        match &self.fallback {
+            Some(other) if self.font.glyph_id(ch) == GlyphId(0) && other.glyph_id(ch) != GlyphId(0) => other,
+            _ => &self.font,
+        }
+    }
+
     fn glyphs(&mut self, text: &str, x: f64, baseline: f64, size: f32, colour: [u8; 3]) {
-        let font = self.font.clone();
-        let scaled = font.as_scaled(PxScale::from(size));
         let mut pen = x as f32;
-        let mut previous = None;
+        let mut previous: Option<(char, GlyphId)> = None;
         for ch in text.chars() {
+            let font = self.font_for(ch).clone();
+            let scaled = font.as_scaled(PxScale::from(size));
             let id = scaled.glyph_id(ch);
-            if let Some(last) = previous {
+            // Le crénage n'a de sens qu'entre deux caractères de la même police.
+            if let Some((_, last)) = previous.filter(|(last, _)| std::ptr::eq(self.font_for(*last), self.font_for(ch))) {
                 pen += scaled.kern(last, id);
             }
             let glyph = id.with_scale_and_position(size, point(pen, baseline as f32));
@@ -83,13 +105,16 @@ impl Canvas<'_> {
                 });
             }
             pen += scaled.h_advance(id);
-            previous = Some(id);
+            previous = Some((ch, id));
         }
     }
 
     fn width_of(&self, text: &str, size: f32) -> f64 {
-        let scaled = self.font.as_scaled(PxScale::from(size));
-        text.chars().map(|c| scaled.h_advance(scaled.glyph_id(c))).sum::<f32>() as f64
+        let advance = |c: char| {
+            let scaled = self.font_for(c).as_scaled(PxScale::from(size));
+            scaled.h_advance(scaled.glyph_id(c))
+        };
+        text.chars().map(advance).sum::<f32>() as f64
     }
 
     /// `y` est le milieu de la ligne ; `halo` détoure en blanc, pour un chiffre posé sur des traits.
@@ -206,7 +231,7 @@ impl Canvas<'_> {
 /// `offset` translate toute la feuille, en mm, comme le fait le décalage d'une photo.
 pub fn draw(page: &Page, name: &str, caption: &str, offset: (f64, f64)) -> Rgb {
     let font = FontRef::try_from_slice(include_bytes!("../fonts/Inter.ttf")).expect("Inter");
-    let mut c = Canvas { sheet: Rgb::filled(page.width_px, page.height_px, 255), font };
+    let mut c = Canvas { sheet: Rgb::filled(page.width_px, page.height_px, 255), font, fallback: japanese_font() };
     let mm = page.px_per_mm();
     let (w, h) = (page.width_px as f64, page.height_px as f64);
     let (finished_w, finished_h) = (page.nominal_mm.0 * mm, page.nominal_mm.1 * mm);

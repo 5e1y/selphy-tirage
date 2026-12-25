@@ -68,7 +68,7 @@ fn side_list(names: &[String]) -> String {
     match names {
         [] => String::new(),
         [one] => one.clone(),
-        [head @ .., last] => trf("{} et {}", &[&head.join(", "), last]),
+        [head @ .., last] => trf("{} et {}", &[&head.join(&tr(", ")), last]),
     }
 }
 
