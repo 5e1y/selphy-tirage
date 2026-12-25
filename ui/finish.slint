@@ -1,6 +1,6 @@
 // Le guide de la finition : où la régler sur l'imprimante, joué en une boucle sur une réplique de son écran et de ses touches.
 // La finition est un réglage de l'imprimante, qui revient sur Glossy à chaque extinction (guide Canon de la CP1300, p. 39) :
-// l'app ne peut ni la lire ni la changer, elle montre où aller. Les mots des menus viennent des guides EN et FR de Canon.
+// l'app ne peut ni la lire ni la changer, elle montre où aller. Les mots des menus viennent des guides EN, FR et JA de Canon.
 import { Colour, Space, Radius, Label, Icon, Icons, TextRole, Tone, Tabs, ButtonStyle, Keycap, Outward, Divider } from "ds/ds.slint";
 
 // Le grain d'une finition, en petit : 0 Glossy, 1 à 3 les motifs de Canon (grain léger, grain fin, quadrillage fin).
@@ -117,24 +117,32 @@ component Lcd inherits Rectangle {
     in property <bool> pulse;
     // La flèche qui presse sur la valeur : 3 gauche, 4 droite.
     in property <int> arrow;
-    in property <bool> fr;
+    in property <int> language;
     property <length> u: self.width / 100;
     property <length> pad: 4 * root.u;
     property <length> gap: 2.4 * root.u;
     property <length> tw: (100 * root.u - 2 * root.pad - 2 * root.gap) / 3;
     property <length> th: (75 * root.u - 2 * root.pad - root.gap) / 2;
-    property <[string]> home: root.fr
+    property <[string]> home: root.language == 0
         ? ["Sélection & impression", "+ options impression", "Impression aléatoire", "Photo Identité", "Paramètres Wi-Fi", "Configuration"]
+        : root.language == 2
+        ? ["えらんで印刷", "いろいろ印刷", "シャッフル印刷", "証明写真", "Wi-Fi 設定", "セットアップ"]
         : ["Select & Print", "More print options", "Shuffle print", "ID Photo", "Wi-Fi settings", "Setup"];
     property <[image]> glyphs: [Icons.gallery, Icons.list, Icons.reset, Icons.single, Icons.phone, Icons.settings];
-    property <[string]> setup: root.fr
+    property <[string]> setup: root.language == 0
         ? ["Réglages impr.", "Réglage imprimante", "Tout réinitialiser"]
+        : root.language == 2
+        ? ["印刷の設定", "本体の設定", "初期設定に戻す"]
         : ["Print settings", "Printer Setup", "Reset all to default"];
-    property <[string]> settings: root.fr
+    property <[string]> settings: root.language == 0
         ? ["Aspect", "Bordures", "Mise en forme"]
+        : root.language == 2
+        ? ["表面仕上げ", "フチ", "レイアウト"]
         : ["Print Finish", "Borders", "Page Layout"];
-    property <[string]> finishes: root.fr
+    property <[string]> finishes: root.language == 0
         ? ["Brillant", "Finition 1", "Finition 2", "Finition 3"]
+        : root.language == 2
+        ? ["光沢", "パターン 1", "パターン 2", "パターン 3"]
         : ["Glossy", "Pattern 1", "Pattern 2", "Pattern 3"];
     height: self.width * 0.75;
     background: #1c1c1e;
@@ -229,7 +237,7 @@ component Lcd inherits Rectangle {
                 y: 3 * root.u;
                 width: parent.width;
                 height: 6 * root.u;
-                text: root.fr ? "Configuration" : "Setup";
+                text: root.language == 0 ? "Configuration" : root.language == 2 ? "セットアップ" : "Setup";
                 font-size: 3.6 * root.u;
                 centred: true;
                 ink: #98989d;
@@ -275,7 +283,7 @@ component Lcd inherits Rectangle {
                 y: 3 * root.u;
                 width: parent.width;
                 height: 6 * root.u;
-                text: root.fr ? "Réglages impr." : "Change Settings";
+                text: root.language == 0 ? "Réglages impr." : root.language == 2 ? "印刷の設定" : "Change Settings";
                 font-size: 3.6 * root.u;
                 centred: true;
                 ink: #98989d;
@@ -300,7 +308,7 @@ component Lcd inherits Rectangle {
                     x: parent.width - 4 * root.u - self.width;
                     width: 34 * root.u;
                     height: parent.height;
-                    text: root.fr ? "Sans marge" : "Borderless";
+                    text: root.language == 0 ? "Sans marge" : root.language == 2 ? "フチなし" : "Borderless";
                     font-size: 3.8 * root.u;
                     horizontal-alignment: right;
                     ink: #aeaeb2;
@@ -309,7 +317,7 @@ component Lcd inherits Rectangle {
                     x: parent.width - 4 * root.u - self.width;
                     width: 34 * root.u;
                     height: parent.height;
-                    text: root.fr ? "1 im." : "1-up";
+                    text: root.language == 0 ? "1 im." : root.language == 2 ? "1 面配置" : "1-up";
                     font-size: 3.8 * root.u;
                     horizontal-alignment: right;
                     ink: #aeaeb2;
@@ -374,7 +382,7 @@ component PrinterScene inherits Rectangle {
     in property <int> finish;
     in property <bool> lit;
     in property <int> pressed;
-    in property <bool> fr;
+    in property <int> language;
     width: 368px;
     height: 403px;
     background: Colour.canvas;
@@ -389,7 +397,7 @@ component PrinterScene inherits Rectangle {
         lit: root.lit;
         pulse: root.pressed == 5;
         arrow: root.pressed == 3 || root.pressed == 4 ? root.pressed : 0;
-        fr: root.fr;
+        language: root.language;
     }
     // Allumage, HOME et BACK : trois touches larges, l'une sous l'autre.
     PadKey { x: 14px; y: 285px; w: 64px; h: 28px; power: true; down: root.pressed == 8; }
@@ -522,7 +530,7 @@ component FinishRow inherits Rectangle {
 export component FinishGuide inherits Rectangle {
     callback closed();
     // La langue de l'app : l'écran de l'imprimante la suit.
-    in property <bool> fr;
+    in property <int> language;
     // Un tic tous les 150 ms, quatre par temps : l'écran et les touches ne sont que des fonctions du temps.
     // La boucle : Accueil, Setup, Print settings, les quatre finitions, l'extinction, et l'écran qui se rallume sur Glossy.
     property <int> tick;
@@ -536,13 +544,13 @@ export component FinishGuide inherits Rectangle {
     // L'écran s'éteint pendant l'extinction qu'on rejoue, et entre deux boucles.
     property <int> screen: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0][root.b];
     // Les mots de l'imprimante, dans la langue de l'app.
-    property <string> t-setup: root.fr ? "Configuration" : "Setup";
-    property <string> t-settings: root.fr ? "Réglages impr." : "Print settings";
-    property <string> t-finish: root.fr ? "Aspect" : "Print Finish";
-    property <string> t-glossy: root.fr ? "Brillant" : "Glossy";
-    property <[string]> names: root.fr ? ["Brillant", "Finition 1", "Finition 2", "Finition 3"] : ["Glossy", "Pattern 1", "Pattern 2", "Pattern 3"];
+    property <string> t-setup: root.language == 0 ? "Configuration" : root.language == 2 ? "セットアップ" : "Setup";
+    property <string> t-settings: root.language == 0 ? "Réglages impr." : root.language == 2 ? "印刷の設定" : "Print settings";
+    property <string> t-finish: root.language == 0 ? "Aspect" : root.language == 2 ? "表面仕上げ" : "Print Finish";
+    property <string> t-glossy: root.language == 0 ? "Brillant" : root.language == 2 ? "光沢" : "Glossy";
+    property <[string]> names: root.language == 0 ? ["Brillant", "Finition 1", "Finition 2", "Finition 3"] : root.language == 2 ? ["光沢", "パターン 1", "パターン 2", "パターン 3"] : ["Glossy", "Pattern 1", "Pattern 2", "Pattern 3"];
     // Les noms courants des trois motifs, dans l'ordre du menu.
-    property <[string]> families: ["", "Semi-gloss", "Satin", "Matte"];
+    property <[string]> families: root.language == 2 ? ["", "半光沢", "サテン", "マット"] : ["", "Semi-gloss", "Satin", "Matte"];
     property <[string]> notes: [@tr("Surface brillante, sans grain."), @tr("Un léger grain, un peu rugueux."), @tr("Un grain fin."), @tr("Un quadrillage fin.")];
     Timer {
         interval: 150ms;
@@ -620,7 +628,7 @@ export component FinishGuide inherits Rectangle {
                         finish: root.finish;
                         lit: root.screen == 1;
                         pressed: root.pressed;
-                        fr: root.fr;
+                        language: root.language;
                     }
                 }
                 Divider { vertical: true; }
@@ -673,7 +681,7 @@ export component FinishGuide inherits Rectangle {
                                     ink: Colour.ink-on-warning;
                                 }
                                 Label {
-                                    text: @tr("Elle peut s'éteindre seule après cinq minutes : désactive {}.", root.fr ? "« Extinction auto » dans « Réglage imprimante »" : "“Auto Power Down” in “Printer Setup”");
+                                    text: @tr("Elle peut s'éteindre seule après cinq minutes : désactive {}.", root.language == 0 ? "« Extinction auto » dans « Réglage imprimante »" : root.language == 2 ? "「本体の設定」の「節電」" : "“Auto Power Down” in “Printer Setup”");
                                     role: TextRole.caption;
                                     wrap: word-wrap;
                                     ink: Colour.ink-on-warning;

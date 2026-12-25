@@ -1,0 +1,435 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: selphy-tirage\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+# Les textes de ui/*.slint : la clé est le texte français tel qu'il est écrit dans @tr().
+msgid "Recherche de l'imprimante…"
+msgstr "プリンターを探しています…"
+
+msgid "Imprimer calibré"
+msgstr "補正して印刷"
+
+msgid "Modifier ce calibrage"
+msgstr "このキャリブレーションを編集"
+
+msgid "Nouveau calibrage"
+msgstr "新しいキャリブレーション"
+
+msgid "Clique encore pour effacer ces réglages"
+msgstr "もう一度クリックすると設定を消去します"
+
+msgid "Remettre à zéro"
+msgstr "リセット"
+
+msgid "Étape {} sur 5"
+msgstr "ステップ {}/5"
+
+msgid "Ton calibrage"
+msgstr "キャリブレーション"
+
+msgid "Ne touche pas à la feuille tant qu'elle n'est pas sortie : elle passe quatre fois."
+msgstr "印刷が終わるまで用紙に触れないでください。用紙は4回往復します。"
+
+msgid "Arrêt après cette feuille…"
+msgstr "この用紙で停止します…"
+
+msgid "Arrêter après cette feuille"
+msgstr "この用紙で停止"
+
+msgid "ex. −1"
+msgstr "例：−1"
+
+msgid "Haut"
+msgstr "上"
+
+msgid "Gauche"
+msgstr "左"
+
+msgid "en mm"
+msgstr "単位：mm"
+
+msgid "Droite"
+msgstr "右"
+
+msgid "Bas"
+msgstr "下"
+
+msgid "Cyan ou rouge"
+msgstr "シアン／赤"
+
+msgid "Magenta ou vert"
+msgstr "マゼンタ／緑"
+
+msgid "Jaune ou bleu"
+msgstr "黄／青"
+
+msgid "« {} »"
+msgstr "「{}」"
+
+msgid "Ce nom est imprimé sur ses mires : il ne change plus."
+msgstr "テストチャートに印刷された名前なので、変更できません。"
+
+msgid "Nomme ce calibrage"
+msgstr "名前を付ける"
+
+msgid "Il sera imprimé sur la mire, pour la retrouver parmi les autres : il ne changera plus."
+msgstr "ほかのテストチャートと見分けられるように、用紙に印刷されます。あとから変更できません。"
+
+msgid "Nom du calibrage"
+msgstr "キャリブレーション名"
+
+msgid "Imprime la mire"
+msgstr "テストチャートを印刷"
+
+msgid "La feuille montrera ce que ton imprimante fait vraiment : où tombe l'image, et comment sortent les gris."
+msgstr "印刷位置のずれやグレーの出方など、プリンターの実際の状態がわかります。"
+
+msgid "Vérifie que la cartouche Postcard est en place. Une feuille, environ une minute."
+msgstr "ポストカードのインクカセットが入っていることを確認してください。用紙1枚、約1分です。"
+
+msgid "Imprime-la avec la finition que tu utiliseras ensuite : un autre grain change le rendu."
+msgstr "普段使う表面仕上げで印刷してください。仕上げが違うと、見え方も変わります。"
+
+msgid "Régler la finition de l'imprimante"
+msgstr "プリンターの表面仕上げを設定"
+
+msgid "Mesure les bords"
+msgstr "端を測る"
+
+msgid "Prends le tirage. Sur chaque règle, suis le trait qui tombe sur le bord du papier jusqu'à son chiffre, et tape-le. Un petit trait vaut un demi-millimètre : à cette précision, c'est très bien."
+msgstr "印刷した用紙を用意します。各目盛りで、用紙の端に重なる線を数字までたどり、その数字を入力してください。短い線は0.5 mmです。この精度で十分です。"
+
+msgid "Le bord tombe sur le trait −1 : tape −1."
+msgstr "端が−1の線に重なる場合：−1と入力します。"
+
+msgid "Le bord tombe sur le petit trait entre −1 et 0 : tape −0,5."
+msgstr "端が−1と0の間の短い線に重なる場合：−0.5と入力します。"
+
+msgid "Ajuster à la main"
+msgstr "手動で調整"
+
+msgid "Vers la gauche ou la droite"
+msgstr "左右の位置"
+
+msgid "Vers le haut ou le bas"
+msgstr "上下の位置"
+
+msgid "Reproduis à l'écran ce que tu vois sur ton papier."
+msgstr "用紙の見た目を、画面で再現してください。"
+
+msgid "Défauts compris : si ton papier tire au vert, l'écran doit tirer au vert. Ne cherche pas à corriger toi-même, c'est l'app qui compense ensuite."
+msgstr "色の偏りもそのまま再現します。用紙が緑がかっていたら、画面も緑がからせてください。自分で直す必要はありません。あとでアプリが補正します。"
+
+msgid "Couleurs, {} sur 5"
+msgstr "色 {}/5"
+
+msgid "Luminosité"
+msgstr "明るさ"
+
+msgid "Clairs"
+msgstr "明部"
+
+msgid "Moyens"
+msgstr "中間"
+
+msgid "Foncés"
+msgstr "暗部"
+
+msgid "Noir"
+msgstr "黒"
+
+msgid "Copie ton papier à l'écran"
+msgstr "用紙の色を画面で再現"
+
+msgid "Ton papier est-il plus sombre ou plus clair que l'écran ?"
+msgstr "用紙は画面より暗いですか、明るいですか？"
+
+msgid "Pose ta première feuille à côté de l'écran, à la lumière du jour ou sous une lampe blanche. Compare la clarté, pas la teinte : la teinte vient ensuite."
+msgstr "最初の用紙を画面の横に置き、昼光か白い照明の下で見比べます。色みは次で調整するので、ここでは明るさだけを比べてください。"
+
+msgid "Plus sombre ? Tire vers la gauche. Plus clair ? Vers la droite. Arrête-toi quand l'écran a la même clarté que le papier."
+msgstr "用紙のほうが暗ければ左へ、明るければ右へ動かします。画面と用紙が同じ明るさになったら止めてください。"
+
+msgid "Même clarté ? « Suivant » suffit."
+msgstr "同じ明るさなら、そのまま「次へ」を押してください。"
+
+msgid "Les clairs de ton papier tirent vers quelle couleur ?"
+msgstr "用紙の明るい部分は、何色に寄っていますか？"
+
+msgid "Les gris moyens de ton papier tirent vers quelle couleur ?"
+msgstr "用紙の中間グレーは、何色に寄っていますか？"
+
+msgid "Les foncés de ton papier tirent vers quelle couleur ?"
+msgstr "用紙の暗い部分は、何色に寄っていますか？"
+
+msgid "Regarde surtout les cases {} de la mire. Pousse le curseur du côté de cette couleur : l'écran la prend aussi."
+msgstr "テストチャートの{}のマスを中心に見てください。スライダーをその色のほうへ動かすと、画面も同じ色に寄ります。"
+
+msgid "Violet : un peu de magenta et de bleu. Orange : rouge et jaune. Olive : jaune et un peu de vert."
+msgstr "紫：マゼンタと青を少し。オレンジ：赤と黄。オリーブ：黄と緑を少し。"
+
+msgid "Pas de teinte ici ? « Suivant » suffit."
+msgstr "色の偏りがなければ、そのまま「次へ」を押してください。"
+
+msgid "Le carré noir de ton papier tire vers quelle couleur ?"
+msgstr "用紙の黒い四角は、何色に寄っていますか？"
+
+msgid "Le plus dur à juger. Une petite correction suffit ; passe si tu ne vois pas de teinte."
+msgstr "いちばん見分けにくいところです。わずかな補正で十分です。色の偏りがわからなければ、次へ進んでください。"
+
+msgid "Pas besoin de perfection : quand c'est proche à un mètre, c'est bon."
+msgstr "完璧でなくてかまいません。1 m離れて同じように見えれば十分です。"
+
+msgid "Réglage gris par gris"
+msgstr "グレーを1つずつ調整"
+
+msgid "Pour une case qui reste à part : clique-la, ⇧ clic pour en prendre plusieurs."
+msgstr "1つだけ違って見えるマスをクリックします。⇧クリックで複数選べます。"
+
+msgid "Sur le papier, {} tire vers :"
+msgstr "用紙の{}の色の寄り："
+
+msgid "Voir la courbe"
+msgstr "カーブを表示"
+
+msgid "Vérifie"
+msgstr "確認"
+
+msgid "Imprime la mire avec tes réglages : cette fois, elle sort recalée et corrigée. Une feuille, environ une minute."
+msgstr "今の設定で、位置と色を補正したテストチャートを印刷します。用紙1枚、約1分です。"
+
+msgid "Ta mire de vérification est sortie."
+msgstr "確認用のテストチャートを印刷しました。"
+
+msgid "Tiens la feuille à côté de l'écran. Les gris doivent paraître neutres. Une légère teinte peut rester dans le noir."
+msgstr "用紙を画面の横に置いて見比べてください。グレーに色みがなければ成功です。黒には、わずかに色みが残ることがあります。"
+
+msgid "Règles loin de 0 ? Revoir les bords"
+msgstr "目盛りが0から離れているときは、端を測り直す"
+
+msgid "Elle ressemble à l'écran ?"
+msgstr "画面と同じように見えますか？"
+
+msgid "Retour"
+msgstr "戻る"
+
+msgid "Suivant"
+msgstr "次へ"
+
+msgid "Impression…"
+msgstr "印刷中…"
+
+msgid "Imprimer la mire"
+msgstr "テストチャートを印刷"
+
+msgid "Je l'ai déjà"
+msgstr "印刷済み"
+
+msgid "Imprimer la vérification"
+msgstr "確認用を印刷"
+
+msgid "Passer"
+msgstr "スキップ"
+
+msgid "C'est bon"
+msgstr "これでOK"
+
+msgid "Ajuster encore"
+msgstr "さらに調整"
+
+msgid "Imprimer mes photos"
+msgstr "写真を印刷"
+
+msgid "Commencer"
+msgstr "開始"
+
+msgid "Refaire le calibrage"
+msgstr "キャリブレーションをやり直す"
+
+msgid "À toutes les images"
+msgstr "すべての画像に適用"
+
+msgid "Ajoute une photo pour imprimer."
+msgstr "写真を追加すると印刷できます。"
+
+msgid "{} La feuille sort en hauteur : ta photo y est tournée, c'est normal."
+msgstr "{} 用紙は縦向きで出てくるため、写真は回転して印刷されます。"
+
+msgid "C'est imprimé."
+msgstr "印刷しました"
+
+msgid "Photo suivante"
+msgstr "次の写真"
+
+msgid "Elle ne ressemble pas à l'écran ? Calibre ton imprimante : environ 5 minutes et 2 feuilles."
+msgstr "画面と色が違いますか？ プリンターをキャリブレーションしましょう。約5分と用紙2枚でできます。"
+
+msgid "Calibrer mon imprimante"
+msgstr "プリンターをキャリブレーション"
+
+msgid "Impression"
+msgstr "印刷"
+
+msgid "Calibrage"
+msgstr "キャリブレーション"
+
+msgid "Cadrage"
+msgstr "配置"
+
+msgid "Remplir la feuille : la photo couvre tout, ses bords sont coupés. Photo entière : rien n'est coupé, le fond reste visible si les proportions diffèrent de la feuille."
+msgstr "「用紙いっぱい」：写真で用紙全体を埋め、はみ出す部分は切り取ります。「写真全体」：写真を切り取りません。用紙と縦横比が違うと、背景が見えます。"
+
+msgid "Remplir la feuille"
+msgstr "用紙いっぱい"
+
+msgid "Photo entière"
+msgstr "写真全体"
+
+msgid "Marges"
+msgstr "余白"
+
+msgid "À 0, la photo va jusqu'aux bords et déborde de {} mm : aucun liseré. En négatif, elle déborde davantage. Pour un seul côté, écris dans sa bulle sur l'aperçu, dont le filet marque le bord du papier."
+msgstr "0にすると、写真は端から{} mmはみ出し、フチなしになります。マイナスにすると、さらにはみ出します。1辺だけ変えるときは、プレビューの吹き出しに入力してください。細い線が用紙の端です。"
+
+msgid "Les quatre côtés"
+msgstr "4辺すべて"
+
+msgid "Fond"
+msgstr "背景"
+
+msgid "La couleur de la feuille autour de la photo : dans les marges, et là où la photo entière ne la remplit pas."
+msgstr "写真のまわりの色です。余白と、「写真全体」で用紙が埋まらない部分に使います。"
+
+msgid "Fond blanc"
+msgstr "白い背景"
+
+msgid "Fond noir"
+msgstr "黒い背景"
+
+msgid "Finition"
+msgstr "表面仕上げ"
+
+msgid "Brillant, ou un grain qui rend le tirage moins brillant : cela se règle sur l'écran de l'imprimante, qui revient sur Brillant à chaque allumage. Le guide montre où."
+msgstr "「光沢」のほか、つやを抑える質感を選べます。プリンターの画面で設定しますが、電源を入れるたびに「光沢」に戻ります。設定場所はガイドで確認できます。"
+
+msgid "Régler la finition"
+msgstr "仕上げを設定"
+
+msgid "Fermer"
+msgstr "閉じる"
+
+msgid "Glisse tes photos ici, ou clique pour choisir"
+msgstr "写真をここにドロップ、またはクリックして選択"
+
+msgid "JPEG, HEIC, TIFF, PNG ou RAW"
+msgstr "JPEG、HEIC、TIFF、PNG、RAW"
+
+msgid "Mise à jour en cours…"
+msgstr "アップデート中…"
+
+msgid "Mettre à jour vers la {}"
+msgstr "{}にアップデート"
+
+msgid "Calibrer"
+msgstr "キャリブレーション"
+
+msgid "Imprimer"
+msgstr "印刷"
+
+msgid "Aperçu sans calibrage"
+msgstr "補正なしでプレビュー"
+
+msgid "Montre ton image telle qu'elle sortirait sans calibrage. Le tirage ne change pas : pour imprimer sans, choisis « Non calibré » dans le menu."
+msgstr "補正なしで印刷したときの見た目を表示します。印刷結果は変わりません。補正なしで印刷するには、メニューで「補正なし」を選んでください。"
+
+msgid "Imprimer avec le réglage type"
+msgstr "標準設定で印刷"
+
+msgid "Commence par installer les pilotes."
+msgstr "まず、ドライバーをインストールしてください。"
+
+msgid "Branche d'abord l'imprimante, ou continue sans."
+msgstr "先にプリンターを接続するか、接続せずに進んでください。"
+
+msgid "Imprime sur ta Canon SELPHY, de la CP800 à la CP1500, et tes tirages ressembleront à tes photos."
+msgstr "Canon SELPHY（CP800〜CP1500）で、画面の写真に近い色のプリントを。"
+
+msgid "Pilotes installés"
+msgstr "ドライバー：インストール済み"
+
+msgid "Installe les pilotes"
+msgstr "ドライバーをインストール"
+
+msgid "Deux logiciels libres, Gutenprint et selphy_print, font le lien entre ton Mac et l'imprimante. L'app les télécharge et les range toute seule : quelques secondes, sans mot de passe, et rien d'autre à installer."
+msgstr "Macとプリンターをつなぐ2つのフリーソフトウェア、Gutenprintとselphy_printを使います。アプリが自動でダウンロードして設定します。数秒で終わり、パスワードもほかのインストールも不要です。"
+
+msgid "Installer"
+msgstr "インストール"
+
+msgid "Imprimante branchée"
+msgstr "プリンター：接続済み"
+
+msgid "Branche l'imprimante"
+msgstr "プリンターを接続"
+
+msgid "Un câble USB, de ce Mac à l'imprimante, et l'imprimante allumée. Cette étape se coche toute seule. Si rien ne bouge, rebranche le câble des deux côtés et rallume-la."
+msgstr "このMacとプリンターをUSBケーブルでつなぎ、プリンターの電源を入れてください。接続すると自動で完了になります。反応がなければ、ケーブルの両端を差し直し、電源を入れ直してください。"
+
+msgid "Continuer sans"
+msgstr "接続せずに進む"
+
+msgid "Calibre"
+msgstr "キャリブレーション"
+
+msgid "Chaque imprimante décale l'image et teinte les gris à sa façon. Tu imprimes une mire, tu reproduis à l'écran ce que tu vois sur le papier, et l'app compense. Environ 5 minutes et 2 feuilles."
+msgstr "印刷位置のずれやグレーの色みは、プリンターごとに違います。テストチャートを印刷し、用紙の見た目を画面で再現すると、アプリが補正します。約5分と用紙2枚でできます。"
+
+msgid "Passer, imprimer tout de suite"
+msgstr "スキップしてすぐに印刷"
+
+msgid "Surface brillante, sans grain."
+msgstr "つやのある、なめらかな表面。"
+
+msgid "Un léger grain, un peu rugueux."
+msgstr "粗めの凹凸。"
+
+msgid "Un grain fin."
+msgstr "細かい凹凸。"
+
+msgid "Un quadrillage fin."
+msgstr "細かい格子状の凹凸。"
+
+msgid "Finition de l'imprimante"
+msgstr "プリンターの表面仕上げ"
+
+msgid "Brillant ou grain : ça se règle sur l'écran de l'imprimante, pas dans l'app. Voici où."
+msgstr "光沢や質感は、アプリではなくプリンターの画面で設定します。場所はこちらです。"
+
+msgid "Écran de l'imprimante"
+msgstr "プリンターの画面"
+
+msgid "Destination"
+msgstr "設定場所"
+
+msgid "Déplace-toi avec les flèches, entre avec OK."
+msgstr "矢印で移動し、OKで決定します。"
+
+msgid "Les finitions"
+msgstr "仕上げの種類"
+
+msgid "Remise sur {} à chaque extinction."
+msgstr "電源を切るたびに「{}」に戻ります。"
+
+msgid "Règle la finition après avoir allumé l'imprimante, avant d'imprimer, et imprime ta mire avec celle que tu utiliseras ensuite."
+msgstr "プリンターの電源を入れてから印刷するまでの間に設定してください。テストチャートも、普段使う仕上げで印刷してください。"
+
+msgid "Elle peut s'éteindre seule après cinq minutes : désactive {}."
+msgstr "5分ほどで自動的に電源が切れることがあります。{}を「切」にしてください。"
+
+msgid "Supprimer"
+msgstr "削除"
